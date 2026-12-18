@@ -1,5 +1,7 @@
+import { clearTouchTarget } from './touch';
 import { worldWish } from './physics';
 import { onEscape, toggleMute } from './store';
+import { keyboardMoving, touchWish } from './touch';
 
 export const input = {
   keys: new Set<string>(),
@@ -89,7 +91,15 @@ export function takeJump() {
   return jump;
 }
 
-export function wishFromCamera(yaw: number) {
+export function wishFromCamera(yaw: number, body?: { x: number; z: number }) {
+  if (body) {
+    if (keyboardMoving() || input.joyActive) {
+      if (keyboardMoving()) clearTouchTarget();
+    } else {
+      const t = touchWish(body);
+      if (t) return { wishX: t.wishX, wishZ: t.wishZ, moving: t.moving };
+    }
+  }
   const stick = readStick();
   const wish = worldWish(stick.x, stick.y, yaw);
   return { wishX: wish.x, wishZ: wish.z, moving: stick.moving };

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   HATS,
   OUTFITS,
@@ -13,14 +13,17 @@ import {
 } from '../game/catalog';
 import { setMuted, sfx, unlockAudio } from '../game/audio';
 import { attachInput, clearHold, input } from '../game/input';
+import { onTouchDown, onTouchMove, onTouchUp, projectToScreen, touch } from '../game/touch';
+import { DIFFICULTIES } from '../game/difficulty';
+import { PianoTiles } from './PianoTiles';
 import {
   equipHat,
   equipTrail,
-  getOverlay,
   installDebug,
   pushToast,
   queueUpgrade,
   replay,
+  setDifficulty,
   setActive,
   setLockerWho,
   setLook,
@@ -44,6 +47,9 @@ const GAMES = [
   { mode: 'lava' as const, name: 'Lava', hint: '45 seconds', color: '#FF4D1A' },
   { mode: 'obby' as const, name: 'Jump', hint: 'Obby', color: '#2F6BFF' },
   { mode: 'meteor' as const, name: 'Dodge', hint: 'Meteors', color: '#B06BFF' },
+  { mode: 'piano' as const, name: 'Beat', hint: 'Piano Tiles', color: '#FFC93C' },
+  { mode: 'laser' as const, name: 'Laser', hint: 'Laser Jump', color: '#3DDC97' },
+  { mode: 'color' as const, name: 'Color', hint: 'Color Dash', color: '#FF7A32' },
   { mode: 'hub' as const, name: 'Hub', hint: 'Plaza', color: '#FF2D8A' },
 ];
 
@@ -106,7 +112,16 @@ export function Interface() {
 
   return (
     <>
-      <div className="look-layer" data-testid="lookpad" onPointerDown={onLookDown} onPointerMove={onLookMove} onPointerUp={onLookUp} onContextMenu={(e) => e.preventDefault()} />
+      <div
+        className="look-layer"
+        data-testid="lookpad"
+        onPointerDown={(e) => { if (mode !== 'piano') onTouchDown(e.nativeEvent); }}
+        onPointerMove={(e) => onTouchMove(e.nativeEvent)}
+        onPointerUp={(e) => onTouchUp(e.nativeEvent)}
+        onPointerCancel={(e) => onTouchUp(e.nativeEvent)}
+        onContextMenu={(e) => e.preventDefault()}
+      />
+      {mode !== 'start' && mode !== 'piano' && <TapRing />}
       <div className={`vignette ${runtime.isNight ? 'on' : ''}`} />
       <div className={`flash-ring ${runtime.flash}`} />
       <div data-testid="mode" data-mode={mode} data-overlay={overlay} className="mode-probe" />
@@ -143,8 +158,11 @@ export function Interface() {
               <span>Nights {save.bestNights}</span>
               <span>Lava {save.bestLava}</span>
               <span>Dodge {save.bestMeteor}</span>
+              <span>Laser {save.bestLaser}</span>
+              <span>Color {save.bestColor}</span>
+              <span>Beat {Math.max(save.bestPiano.bounce, save.bestPiano.neon, save.bestPiano.turbo)}</span>
             </div>
-            <p className="hint-keys">WASD move · Space jump · E bonk · Drag to look</p>
+            <p className="hint-keys">Tap to run · Drag to steer · WASD move · Space jump · E bonk</p>
           </section>
         </div>
       )}
@@ -212,7 +230,8 @@ export function Interface() {
         </div>
       )}
 
-      {mode !== 'start' && <TouchControls label={actionLabel(mode)} />}
+      {mode !== 'start' && mode !== 'piano' && <TouchControls label={actionLabel(mode)} />}
+      {mode === 'piano' && <PianoTiles key="piano" />}
 
       {overlay === 'quick' && (
         <div className="modal-back">
@@ -221,6 +240,17 @@ export function Interface() {
               <h2>Quick Play</h2>
               <button className="icon-btn" onClick={() => tap(() => setOverlay('none'))} aria-label="Close">✕</button>
             </header>
+            <div className="difficulty" data-testid="difficulty">
+              <span>Difficulty</span>
+              <div className="diff-row">
+                {DIFFICULTIES.map((d) => (
+                  <button key={d.id} className={save.difficulty === d.id ? 'diff on' : 'diff'} data-testid={'diff-' + d.id} onClick={() => tap(() => setDifficulty(d.id))}>
+                    <b>{d.name}</b>
+                    <small>{d.reward}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="quick-grid">
               {GAMES.map((g) => (
                 <button key={g.mode} className="game-tile" style={{ ['--tile' as string]: g.color }} data-testid={`quick-${g.mode}`} onClick={() => tap(() => setMode(g.mode))}>
@@ -258,58 +288,13 @@ function actionLabel(mode: string) {
   if (mode === 'survival') return 'Bonk';
   if (mode === 'obby') return 'Flip';
   if (mode === 'hub') return 'Go';
+  if (mode === 'color') return 'Hop';
   return 'Dash';
 }
 
 function TouchControls({ label }: { label: string }) {
-  const base = useRef<HTMLDivElement>(null);
-  const [knob, setKnob] = useState({ x: 0, y: 0 });
-  const active = useRef(false);
-
-  const setFromEvent = (e: PointerEvent<HTMLDivElement>) => {
-    const el = base.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const max = r.width * 0.34;
-    let dx = e.clientX - (r.left + r.width / 2);
-    let dy = e.clientY - (r.top + r.height / 2);
-    const len = Math.hypot(dx, dy) || 1;
-    const clamped = Math.min(max, len);
-    dx = (dx / len) * clamped;
-    dy = (dy / len) * clamped;
-    setKnob({ x: dx, y: dy });
-    input.joyX = dx / max;
-    input.joyY = dy / max;
-    input.joyActive = true;
-  };
-
   return (
     <div className="touch-controls">
-      <div
-        className="joystick"
-        ref={base}
-        data-testid="joystick"
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          active.current = true;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          setFromEvent(e);
-          unlockAudio();
-        }}
-        onPointerMove={(e) => {
-          if (active.current) setFromEvent(e);
-        }}
-        onPointerUp={(e) => {
-          active.current = false;
-          input.joyActive = false;
-          input.joyX = 0;
-          input.joyY = 0;
-          setKnob({ x: 0, y: 0 });
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
-        }}
-      >
-        <i style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
-      </div>
       <button
         className="touch-act"
         data-testid="action-btn"
@@ -350,6 +335,34 @@ function TouchControls({ label }: { label: string }) {
       </button>
     </div>
   );
+}
+
+function TapRing() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const el = ref.current;
+      if (!el) return;
+      const show = touch.targetActive && (touch.dragRing || performance.now() < touch.ringUntil + 600);
+      if (!show) {
+        el.style.opacity = '0';
+        return;
+      }
+      const p = projectToScreen(touch.targetX, touch.player.y + 0.05, touch.targetZ);
+      if (!p.ok) {
+        el.style.opacity = '0';
+        return;
+      }
+      el.style.opacity = '1';
+      el.style.transform = 'translate(' + p.x + 'px, ' + p.y + 'px) translate(-50%, -50%)';
+      el.classList.toggle('drag', touch.dragRing);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return <div ref={ref} className="tap-ring" data-testid="tap-ring" />;
 }
 
 function Locker() {
@@ -471,35 +484,3 @@ function Results() {
   );
 }
 
-const lookState = { id: -1, x: 0, y: 0, moved: false, t: 0 };
-
-function onLookDown(e: PointerEvent<HTMLDivElement>) {
-  if (getOverlay() !== 'none') return;
-  lookState.id = e.pointerId;
-  lookState.x = e.clientX;
-  lookState.y = e.clientY;
-  lookState.moved = false;
-  lookState.t = performance.now();
-  e.currentTarget.setPointerCapture(e.pointerId);
-}
-
-function onLookMove(e: PointerEvent<HTMLDivElement>) {
-  if (e.pointerId !== lookState.id) return;
-  const dx = e.clientX - lookState.x;
-  const dy = e.clientY - lookState.y;
-  if (!lookState.moved && dx * dx + dy * dy > 36) lookState.moved = true;
-  if (lookState.moved) {
-    input.lookDX += dx * 0.005;
-    void dy;
-    input.userLookingUntil = performance.now() + 1700;
-    lookState.x = e.clientX;
-    lookState.y = e.clientY;
-  }
-}
-
-function onLookUp(e: PointerEvent<HTMLDivElement>) {
-  if (e.pointerId !== lookState.id) return;
-  const dt = performance.now() - lookState.t;
-  if (!lookState.moved && dt < 280 && e.pointerType !== 'touch' && getOverlay() === 'none') input.actionPulse = true;
-  lookState.id = -1;
-}

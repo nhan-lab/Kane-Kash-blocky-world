@@ -224,3 +224,56 @@ html.touch-ui .app.mode-start .toast {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* ---- Direct touch movement target ring ---- */
+.tap-ring {
+  position: absolute; left: 0; top: 0; width: 64px; height: 64px; border-radius: 50%;
+  border: 5px solid #FFC93C; box-shadow: 0 0 18px 6px rgba(255, 45, 138, 0.85), inset 0 0 14px rgba(47, 107, 255, 0.9);
+  pointer-events: none; z-index: 3; opacity: 0; transition: opacity 0.18s;
+  animation: tap-pulse 0.7s ease-out infinite;
+}
+.tap-ring::after {
+  content: ''; position: absolute; inset: 20px; border-radius: 50%; background: #FF2D8A; box-shadow: 0 0 12px #FF2D8A;
+}
+.tap-ring.drag { border-color: #2F6BFF; width: 52px; height: 52px; }
+@keyframes tap-pulse {
+  0% { scale: 0.75; }
+  60% { scale: 1.1; }
+  100% { scale: 0.9; }
+}
+
+/* ---- Difficulty selector ---- */
+.difficulty { margin: 6px 0 12px; }
+.difficulty > span { display: block; font-weight: 800; margin-bottom: 6px; }
+.diff-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.diff { min-height: 56px; font-weight: 800; background: white; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.diff small { font-weight: 700; color: #555; }
+.diff.on { background: var(--ink); color: white; box-shadow: 4px 4px 0 var(--pink); }
+.diff.on small { color: #ffd0e8; }
+.diff-chip { font-weight: 800; }
+
+/* ---- Piano Tiles: Blocky Beat ---- */
+.piano { position: absolute; inset: 0; z-index: 6; background: #0b0b12; touch-action: none; }
+.piano-canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; touch-action: none; }
+.piano-panel {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(520px, calc(100% - 28px)); max-height: calc(100% - 40px); overflow: auto;
+  background: rgba(16, 16, 26, 0.94); color: white; border: 4px solid #FF2D8A; border-radius: 24px;
+  box-shadow: 0 0 0 4px #2F6BFF, 10px 10px 0 #000; padding: 18px; text-align: center;
+}
+.piano-panel h2 { font-size: 48px; margin: 0 0 6px; text-shadow: 3px 3px 0 #2F6BFF; }
+.piano-kicker { margin: 0; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #FFC93C; }
+.piano-sub { margin: 4px 0 12px; color: #d8dcf5; font-weight: 700; }
+.piano-tracks { display: grid; gap: 10px; margin-bottom: 8px; }
+.piano-track {
+  min-height: 72px; text-align: left; padding: 10px 14px; background: #1a1a28; color: white;
+  border-color: var(--tc, #2F6BFF); box-shadow: 4px 4px 0 var(--tc, #2F6BFF);
+  display: flex; flex-direction: column;
+}
+.piano-track b { font-size: 24px; }
+.piano-track small { color: #c9cdf0; font-weight: 700; }
+.piano-panel .btn { color: var(--ink); }
+.piano-panel .btn.blue, .piano-panel .btn.pink, .piano-panel .btn.ink { color: white; }
+.app.mode-piano .hud { z-index: 7; }
+.app.mode-piano .hud .objective, .app.mode-piano .bro-float { display: none; }
+.app.mode-piano .toast { display: none; }

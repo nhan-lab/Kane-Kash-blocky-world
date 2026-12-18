@@ -17,6 +17,23 @@ export function setMuted(next: boolean) {
   else if (started) startMusic();
 }
 
+let musicHold = false;
+
+/** Pause the background loop (used by the piano rhythm game). */
+export function holdMusic(hold: boolean) {
+  musicHold = hold;
+  if (hold) stopMusic();
+  else if (started && !muted) startMusic();
+}
+
+export function isMuted() {
+  return muted;
+}
+
+export function audioContext() {
+  return getCtx();
+}
+
 export function unlockAudio() {
   const c = getCtx();
   if (c.state === 'suspended') void c.resume();
@@ -65,7 +82,7 @@ function noise(dur: number, gain: number, freq = 900) {
 }
 
 function startMusic() {
-  if (musicTimer !== null || muted) return;
+  if (musicTimer !== null || muted || musicHold) return;
   const tick = () => {
     if (muted) {
       musicTimer = null;

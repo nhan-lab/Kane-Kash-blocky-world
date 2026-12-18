@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { sfx } from '../game/audio';
 import { takeAction, takeJump, wishFromCamera } from '../game/input';
 import { makeBody, stepBody, TUNE, type Body } from '../game/physics';
-import { commitObby, getOverlay, getSave, pushToast, setRuntime, showResults } from '../game/store';
+import { awardCoins, commitObby, getDifficulty, getOverlay, getSave, pushToast, setRuntime, showResults } from '../game/store';
 import { makeAnim, type AnimState } from './anim';
 import { Bursts } from './bursts';
+import { linkView } from '../game/touch';
 import { makeCam, updateFollowCamera, type Cam } from './camera';
 import { Character } from './Character';
 import { createCourse, platformUnder, tickCourse, type CoursePlat } from './course';
@@ -23,6 +24,7 @@ type Sim = {
   respawn: number;
   riding: CoursePlat | null;
   plats: CoursePlat[];
+  diff: 'normal' | 'hard' | 'turbo';
 };
 
 function spinHit(p: CoursePlat, angle: number, body: Body) {
@@ -52,6 +54,7 @@ export function ObbyWorld() {
       respawn: 0,
       riding: null,
       plats,
+      diff: getDifficulty(),
     };
   }
   const data = sim.current;
@@ -81,12 +84,13 @@ export function ObbyWorld() {
     if (s.respawn > 0) s.respawn -= dt;
     if (getOverlay() !== 'none') return;
 
-    tickCourse(s.plats, s.clock);
+    tickCourse(s.plats, s.clock * (s.diff === 'turbo' ? 1.75 : s.diff === 'hard' ? 1.35 : 1));
     if (s.riding && !s.finished) {
       s.body.x += s.riding.dx;
       s.body.z += s.riding.dz;
     }
-    const wish = wishFromCamera(cam.current.yaw);
+    linkView(camera, s.body);
+    const wish = wishFromCamera(cam.current.yaw, s.body);
     const jump = takeJump();
     if (!s.started && (wish.moving || jump)) s.started = true;
     if (s.started && !s.finished) s.time += dt;
@@ -124,6 +128,7 @@ export function ObbyWorld() {
       sfx.fanfare();
       bursts.current?.burst(s.body.x, s.body.y + 1.2, s.body.z, 30, 6);
       commitObby(s.time);
+      awardCoins(s.diff === 'turbo' ? 6 : s.diff === 'hard' ? 4 : 3);
       const best = getSave().bestObby;
       const show = best === 0 ? s.time : Math.min(best, s.time);
       showResults({
@@ -138,7 +143,7 @@ export function ObbyWorld() {
 
     for (const p of s.plats) {
       if (!p.spin || s.finished) continue;
-      const angle = s.clock * 1.35 + p.z * 0.1;
+      const angle = s.clock * 1.35 * (s.diff === 'turbo' ? 1.9 : s.diff === 'hard' ? 1.45 : 1) + p.z * 0.1;
       if (s.respawn <= 0 && spinHit(p, angle, s.body)) {
         s.respawn = 0.7;
         const pad = s.plats.find((q) => q.cp === s.cp) ?? s.plats[0];
@@ -181,7 +186,7 @@ export function ObbyWorld() {
       if (!g) return;
       g.position.set(p.liveX, 0, p.liveZ);
       const bar = g.getObjectByName('bar');
-      if (bar) bar.rotation.x = s.clock * 1.35 + p.z * 0.1;
+      if (bar) bar.rotation.x = s.clock * 1.35 * (s.diff === 'turbo' ? 1.9 : s.diff === 'hard' ? 1.45 : 1) + p.z * 0.1;
     });
     if (trophy.current) trophy.current.rotation.y += dt * 1.6;
 

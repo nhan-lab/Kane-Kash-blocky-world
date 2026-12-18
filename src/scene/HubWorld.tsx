@@ -8,6 +8,7 @@ import { takeAction, takeJump, wishFromCamera } from '../game/input';
 import { dampAngle, makeBody, stepBody, TUNE, type Body } from '../game/physics';
 import { addCoins, getOverlay, getSave, pushToast, setMode, setOverlay, setRuntime, type Mode } from '../game/store';
 import { makeAnim, type AnimState } from './anim';
+import { linkView } from '../game/touch';
 import { makeCam, updateFollowCamera, type Cam } from './camera';
 import { Character } from './Character';
 import { labelTexture } from './labels';
@@ -18,6 +19,9 @@ const PORTALS: { mode: Mode; label: string; color: string; x: number; z: number 
   { mode: 'lava', label: 'LAVA', color: '#FF4D1A', x: 7.35, z: 0 },
   { mode: 'obby', label: 'JUMP', color: '#2F6BFF', x: -7.35, z: 0 },
   { mode: 'meteor', label: 'DODGE', color: '#B06BFF', x: 0, z: -7.35 },
+  { mode: 'piano', label: 'BEAT', color: '#FFC93C', x: -5.4, z: 5.4 },
+  { mode: 'laser', label: 'LASER', color: '#3DDC97', x: 5.4, z: -5.4 },
+  { mode: 'color', label: 'COLOR', color: '#FF7A32', x: -5.4, z: -5.4 },
 ];
 
 const COIN_SPOTS = [
@@ -122,7 +126,8 @@ export function HubWorld() {
       camera.position.z += (6.2 - camera.position.z) * k;
       camera.lookAt(0, 1.15, 0);
     } else if (overlay === 'none') {
-      const wish = wishFromCamera(cam.current.yaw);
+      linkView(camera, s.body);
+    const wish = wishFromCamera(cam.current.yaw, s.body);
       const stepped = stepBody(s.body, dt, {
         ...wish,
         jump: takeJump(),

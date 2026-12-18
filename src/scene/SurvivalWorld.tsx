@@ -6,9 +6,10 @@ import { sfx } from '../game/audio';
 import { makeBuddy, randomCheer, stepBuddy, type BuddySim } from '../game/buddy';
 import { takeAction, takeJump, wishFromCamera } from '../game/input';
 import { makeBody, stepBody, TUNE, type Body } from '../game/physics';
-import { addCoins, commitSurvival, getOverlay, getSave, pushToast, setRuntime, takeUpgrade } from '../game/store';
+import { awardCoins, commitSurvival, getDifficulty, getOverlay, getSave, pushToast, setRuntime, takeUpgrade } from '../game/store';
 import { makeAnim, type AnimState } from './anim';
 import { Bursts } from './bursts';
+import { linkView } from '../game/touch';
 import { makeCam, updateFollowCamera, type Cam } from './camera';
 import { Character } from './Character';
 import { ISLAND, islandTop } from './island';
@@ -18,7 +19,7 @@ const CYCLE = 62;
 const COLORS = ['#2F6BFF', '#FF2D8A', '#2A2A38'];
 
 type Item = { kind: 'wood' | 'stone' | 'berry' | 'coin'; x: number; z: number; y: number; active: boolean; respawn: number };
-type Enemy = { active: boolean; kind: 'slime' | 'bot'; x: number; y: number; z: number; hop: number; color: string };
+type Enemy = { active: boolean; kind: 'slime' | 'bot'; x: number; y: number; z: number; hop: number; color: string; boss: boolean; hp: number };
 
 type Sim = {
   body: Body;
@@ -45,6 +46,7 @@ type Sim = {
   nightOn: boolean;
   cleared: boolean;
   who: 'kane' | 'kash';
+  diff: 'normal' | 'hard' | 'turbo';
 };
 
 function scoreOf(sim: Sim) {
@@ -74,10 +76,11 @@ function createSim(): Sim {
     flash: '',
     flashT: 0,
     items: ISLAND.spots.map((s) => ({ ...s, active: true, respawn: 0 })),
-    enemies: Array.from({ length: 6 }, () => ({ active: false, kind: 'slime' as const, x: 0, y: 0, z: 0, hop: 0, color: COLORS[0] })),
+    enemies: Array.from({ length: 10 }, () => ({ active: false, kind: 'slime' as const, x: 0, y: 0, z: 0, hop: 0, color: COLORS[0], boss: false, hp: 1 })),
     nightOn: false,
     cleared: false,
     who: getSave().active,
+    diff: getDifficulty(),
   };
 }
 
@@ -184,7 +187,8 @@ export function SurvivalWorld() {
     if (isNight && !s.wasNight) {
       s.nightOn = true;
       s.cleared = false;
-      const count = Math.min(6, 2 + s.nights);
+      const extra = s.diff === 'turbo' ? 4 : s.diff === 'hard' ? 2 : 0;
+      const count = Math.min(10, 2 + s.nights + extra);
       s.enemies.forEach((e) => {
         e.active = false;
       });
@@ -204,6 +208,10 @@ export function SurvivalWorld() {
           e.y = h;
           e.hop = Math.random() * 4;
           e.color = COLORS[(s.nights + n) % COLORS.length];
+          const bossFrom = s.diff === 'turbo' ? 0 : s.diff === 'hard' ? 1 : 3;
+          e.boss = e.kind === 'slime' && s.nights >= bossFrom && n === count - 1;
+          e.hp = e.boss ? (s.diff === 'turbo' ? 5 : 4) : 1;
+          if (e.boss) e.color = '#FF2D8A';
           break;
         }
       }
@@ -218,7 +226,7 @@ export function SurvivalWorld() {
       }
       s.nights += 1;
       s.nightOn = false;
-      addCoins(2);
+      awardCoins(2);
       s.coins += 2;
       commitSurvival(s.nights, scoreOf(s));
       pushToast('Morning! You did it!');
@@ -238,7 +246,8 @@ export function SurvivalWorld() {
       sfx.power();
     }
 
-    const wish = wishFromCamera(cam.current.yaw);
+    linkView(camera, s.body);
+    const wish = wishFromCamera(cam.current.yaw, s.body);
     const stepped = stepBody(s.body, dt, {
       ...wish,
       jump: takeJump(),
@@ -277,7 +286,7 @@ export function SurvivalWorld() {
           sfx.click();
         } else {
           s.coins += 1;
-          addCoins(1);
+          awardCoins(1);
           sfx.coin();
         }
         if (Math.random() < 0.45) randomCheer(s.buddy);
@@ -368,11 +377,22 @@ export function SurvivalWorld() {
         if (d > reach) continue;
         const dot = (dx * fx + dz * fz) / (d || 1);
         if (d > 0.75 && dot < 0.1) continue;
+        if (e.boss && e.hp > 1) {
+          e.hp -= 1;
+          const kd = d || 1;
+          e.x += (dx / kd) * 1.1;
+          e.z += (dz / kd) * 1.1;
+          bursts.current?.burst(e.x, e.y + 0.8, e.z, 6, 3);
+          sfx.bonk();
+          hits += 1;
+          if (s.sword < 2) break;
+          continue;
+        }
         e.active = false;
         bursts.current?.burst(e.x, e.y + 0.55, e.z, 16, 5);
-        const coins = e.kind === 'bot' ? 2 : 1;
+        const coins = e.boss ? 6 : e.kind === 'bot' ? 2 : 1;
         s.coins += coins;
-        addCoins(coins);
+        awardCoins(coins);
         sfx.bonk();
         randomCheer(s.buddy);
         hits += 1;
@@ -394,7 +414,8 @@ export function SurvivalWorld() {
         dz = e.z;
         dist = Math.hypot(dx, dz) || 1;
       }
-      let sp = (e.kind === 'slime' ? 2.05 : 2.65) * speedy * (1 + s.nights * 0.04);
+      const dmul = s.diff === 'turbo' ? 1.5 : s.diff === 'hard' ? 1.25 : 1;
+      let sp = (e.kind === 'slime' ? 2.05 : 2.65) * speedy * (1 + s.nights * 0.04) * dmul * (e.boss ? 0.85 : 1);
       if (s.fort >= 2 && Math.hypot(e.x, e.z) < 3.5) sp *= 0.5;
       const nx = e.x + (dx / dist) * sp * dt;
       const nz = e.z + (dz / dist) * sp * dt;
@@ -406,8 +427,8 @@ export function SurvivalWorld() {
       }
       e.hop += dt * (e.kind === 'slime' ? 7 : 3);
       const touch = Math.hypot(e.x - s.body.x, e.z - s.body.z);
-      if (touch < 0.92 && s.invuln <= 0) {
-        s.hearts -= 1;
+      if (touch < (e.boss ? 1.35 : 0.92) && s.invuln <= 0) {
+        s.hearts -= e.boss ? 2 : 1;
         s.invuln = 1.35;
         const k = touch || 1;
         s.body.vx = ((s.body.x - e.x) / k) * 8;
@@ -494,6 +515,7 @@ export function SurvivalWorld() {
       const hop = e.kind === 'slime' ? Math.abs(Math.sin(e.hop)) * 0.38 : 0;
       g.position.set(e.x, e.y + hop, e.z);
       g.rotation.set(0, Math.atan2(s.body.x - e.x, s.body.z - e.z), 0);
+      g.scale.setScalar(e.boss ? 1.7 : 1);
       g.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (mesh.name === 'body' && mesh.isMesh) {

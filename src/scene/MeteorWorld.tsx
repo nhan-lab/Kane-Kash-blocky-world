@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { sfx } from '../game/audio';
 import { takeAction, takeJump, wishFromCamera } from '../game/input';
 import { makeBody, stepBody, TUNE, type Body } from '../game/physics';
-import { addCoins, commitMeteor, getOverlay, getSave, setRuntime, showResults } from '../game/store';
+import { awardCoins, commitMeteor, getDifficulty, getOverlay, getSave, setRuntime, showResults } from '../game/store';
 import { makeAnim, type AnimState } from './anim';
 import { Bursts } from './bursts';
+import { linkView } from '../game/touch';
 import { makeCam, updateFollowCamera, type Cam } from './camera';
 import { Character } from './Character';
 import { Clouds, FunLights, SkyFill } from './stageBits';
@@ -28,6 +29,7 @@ type Sim = {
   ended: boolean;
   rocks: Rock[];
   stars: Star[];
+  diff: 'normal' | 'hard' | 'turbo';
   flash: '' | 'hurt' | 'yay';
   flashT: number;
 };
@@ -47,7 +49,8 @@ function createSim(): Sim {
     combo: 1,
     spawn: 0.8,
     ended: false,
-    rocks: Array.from({ length: 7 }, () => ({ x: 0, z: 0, y: 16, state: 'off' as const, t: 0 })),
+    diff: getDifficulty(),
+    rocks: Array.from({ length: 12 }, () => ({ x: 0, z: 0, y: 16, state: 'off' as const, t: 0 })),
     stars: Array.from({ length: 3 }, () => ({ ...spot(), active: true })),
     flash: '',
     flashT: 0,
@@ -93,7 +96,10 @@ export function MeteorWorld() {
     if (s.invuln > 0) s.invuln -= dt;
     s.spawn -= dt;
     if (s.spawn <= 0) {
-      s.spawn = Math.max(0.42, 0.9 - s.time * 0.012);
+      const df = s.diff === 'turbo' ? 0.5 : s.diff === 'hard' ? 0.72 : 1;
+      s.spawn = Math.max(0.42 * df, (0.9 - s.time * 0.012) * df);
+      const burst = s.diff === 'turbo' ? 3 : s.diff === 'hard' ? 2 : 1;
+      for (let bi = 0; bi < burst; bi++) {
       const rock = s.rocks.find((r) => r.state === 'off');
       if (rock) {
         const p = spot();
@@ -101,7 +107,8 @@ export function MeteorWorld() {
         rock.z = p.z;
         rock.y = 16;
         rock.state = 'warn';
-        rock.t = 0.85;
+        rock.t = 0.85 * (s.diff === 'turbo' ? 0.62 : s.diff === 'hard' ? 0.8 : 1);
+      }
       }
     }
     for (const rock of s.rocks) {
@@ -144,7 +151,7 @@ export function MeteorWorld() {
         star.active = false;
         const gain = 25 * s.combo;
         s.score += gain;
-        addCoins(1);
+        awardCoins(1);
         s.combo = Math.min(8, s.combo + 1);
         sfx.coin();
         const next = spot();
@@ -154,7 +161,8 @@ export function MeteorWorld() {
       }
     }
 
-    const wish = wishFromCamera(cam.current.yaw);
+    linkView(camera, s.body);
+    const wish = wishFromCamera(cam.current.yaw, s.body);
     const action = takeAction();
     if (action.edge) {
       const len = Math.hypot(wish.wishX, wish.wishZ) || 1;

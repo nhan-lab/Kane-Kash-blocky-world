@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from 'react';
+import type { Difficulty } from './difficulty';
+import { clearTouchTarget } from './touch';
 import {
   type Brother,
   type HatId,
@@ -10,7 +12,7 @@ import {
   sanitizeLook,
 } from './catalog';
 
-export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor';
+export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor' | 'piano' | 'laser' | 'color';
 export type Overlay = 'none' | 'quick' | 'locker' | 'results' | 'pause';
 
 export type SaveData = {
@@ -25,6 +27,10 @@ export type SaveData = {
   bestLava: number;
   bestObby: number;
   bestMeteor: number;
+  bestLaser: number;
+  bestColor: number;
+  bestPiano: { bounce: number; neon: number; turbo: number };
+  difficulty: Difficulty;
   muted: boolean;
   welcomed: boolean;
 };
@@ -80,6 +86,10 @@ function freshSave(): SaveData {
     bestLava: 0,
     bestObby: 0,
     bestMeteor: 0,
+    bestLaser: 0,
+    bestColor: 0,
+    bestPiano: { bounce: 0, neon: 0, turbo: 0 },
+    difficulty: 'normal',
     muted: false,
     welcomed: false,
   };
@@ -91,6 +101,7 @@ function load(): SaveData {
     const raw = localStorage.getItem(KEY);
     if (!raw) return base;
     const data = JSON.parse(raw) as Partial<SaveData>;
+    const bp = data.bestPiano ?? { bounce: 0, neon: 0, turbo: 0 };
     const looksIn = data.looks ?? { kane: undefined, kash: undefined };
     return {
       ...base,
@@ -107,6 +118,14 @@ function load(): SaveData {
       bestLava: clampNum(data.bestLava, 0, 999999),
       bestObby: clampNum(data.bestObby, 0, 99999, false),
       bestMeteor: clampNum(data.bestMeteor, 0, 999999),
+      bestLaser: clampNum(data.bestLaser, 0, 999999),
+      bestColor: clampNum(data.bestColor, 0, 999999),
+      bestPiano: {
+        bounce: clampNum(bp.bounce, 0, 999999),
+        neon: clampNum(bp.neon, 0, 999999),
+        turbo: clampNum(bp.turbo, 0, 999999),
+      },
+      difficulty: data.difficulty === 'hard' || data.difficulty === 'turbo' ? data.difficulty : 'normal',
       muted: Boolean(data.muted),
       welcomed: Boolean(data.welcomed),
     };
@@ -223,6 +242,7 @@ export function setMode(next: Mode) {
   pending = null;
   runtimePending = freshRuntime();
   runtime = runtimePending;
+  clearTouchTarget();
   emit();
   rtListeners.forEach((fn) => fn());
 }
@@ -231,6 +251,7 @@ export function setOverlay(next: Overlay) {
   overlay = next;
   if (next === 'locker') lockerWho = save.active;
   if (next === 'none') results = null;
+  clearTouchTarget();
   emit();
 }
 
@@ -334,6 +355,62 @@ export function commitLava(score: number) {
 export function commitMeteor(score: number) {
   if (score <= save.bestMeteor) return;
   save = { ...save, bestMeteor: score };
+  persist();
+  emit();
+}
+
+export function getDifficulty(): Difficulty {
+  return save.difficulty;
+}
+
+export function difficultyLabel() {
+  const d = save.difficulty;
+  return d === 'turbo' ? 'Turbo' : d === 'hard' ? 'Hard' : 'Normal';
+}
+
+export function coinMultiplier() {
+  return save.difficulty === 'turbo' ? 2 : save.difficulty === 'hard' ? 1.5 : 1;
+}
+
+/** Coins earned in games scale with difficulty. */
+export function awardCoins(n: number) {
+  if (!Number.isFinite(n) || n <= 0) return;
+  addCoins(Math.max(1, Math.round(n * coinMultiplier())));
+}
+
+export function setDifficulty(next: Difficulty) {
+  if (save.difficulty === next) return;
+  save = { ...save, difficulty: next };
+  persist();
+  // restart the current game so the new difficulty applies from the start
+  if (mode !== 'start' && mode !== 'hub') {
+    run += 1;
+    overlay = 'none';
+    results = null;
+    runtimePending = freshRuntime();
+    runtime = runtimePending;
+    rtListeners.forEach((fn) => fn());
+  }
+  emit();
+}
+
+export function commitLaser(score: number) {
+  if (score <= save.bestLaser) return;
+  save = { ...save, bestLaser: score };
+  persist();
+  emit();
+}
+
+export function commitColor(score: number) {
+  if (score <= save.bestColor) return;
+  save = { ...save, bestColor: score };
+  persist();
+  emit();
+}
+
+export function commitPiano(track: 'bounce' | 'neon' | 'turbo', score: number) {
+  if (score <= save.bestPiano[track]) return;
+  save = { ...save, bestPiano: { ...save.bestPiano, [track]: score } };
   persist();
   emit();
 }

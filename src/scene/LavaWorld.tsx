@@ -3,13 +3,14 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { sfx } from '../game/audio';
 import { Bursts } from './bursts';
+import { linkView } from '../game/touch';
 import { makeCam, updateFollowCamera, type Cam } from './camera';
 import { Character } from './Character';
 import { makeAnim, type AnimState } from './anim';
 import { Clouds, FunLights, SkyFill } from './stageBits';
 import { takeAction, takeJump, wishFromCamera } from '../game/input';
 import { makeBody, stepBody, TUNE, type Body } from '../game/physics';
-import { addCoins, commitLava, getOverlay, getSave, showResults, setRuntime } from '../game/store';
+import { awardCoins, commitLava, getDifficulty, getOverlay, getSave, showResults, setRuntime } from '../game/store';
 
 const N = 7;
 const PITCH = 1.7;
@@ -35,6 +36,7 @@ type Sim = {
   power: number;
   ended: boolean;
   who: 'kane' | 'kash';
+  diff: 'normal' | 'hard' | 'turbo';
   tiles: Tile[];
   drops: Drop[];
   flash: '' | 'hurt' | 'yay';
@@ -89,6 +91,7 @@ function createSim(): Sim {
     power: 6,
     ended: false,
     who: getSave().active,
+    diff: getDifficulty(),
     tiles,
     drops,
     flash: '',
@@ -141,9 +144,12 @@ export function LavaWorld() {
 
     s.spawn -= dt;
     if (s.spawn <= 0) {
-      s.spawn = 1.05;
+      s.spawn = s.diff === 'turbo' ? 0.55 : s.diff === 'hard' ? 0.78 : 1.05;
+      const warnScale = s.diff === 'turbo' ? 0.55 : s.diff === 'hard' ? 0.75 : 1;
       const safe = s.tiles.filter((t) => t.state === 'safe');
-      const maxPick = Math.min(8, Math.max(0, safe.length - 18));
+      const cap = s.diff === 'turbo' ? 13 : s.diff === 'hard' ? 10 : 8;
+      const keep = s.diff === 'turbo' ? 11 : s.diff === 'hard' ? 14 : 18;
+      const maxPick = Math.min(cap, Math.max(0, safe.length - keep));
       const picks: Tile[] = [];
       let guard = 0;
       while (picks.length < maxPick && guard < 30) {
@@ -154,7 +160,7 @@ export function LavaWorld() {
       for (const t of picks) {
         const onPlayer = Math.abs(t.x - s.body.x) < 0.95 && Math.abs(t.z - s.body.z) < 0.95;
         t.state = 'warn';
-        t.timer = onPlayer ? 1.2 : 0.75;
+        t.timer = (onPlayer ? 1.2 : 0.75) * warnScale;
         if (onPlayer) sfx.warn();
       }
     }
@@ -171,7 +177,8 @@ export function LavaWorld() {
       s.who = getSave().active;
       s.body.vy = 5;
     }
-    const wish = wishFromCamera(cam.current.yaw);
+    linkView(camera, s.body);
+    const wish = wishFromCamera(cam.current.yaw, s.body);
     const action = takeAction();
     if (action.edge) {
       const len = Math.hypot(wish.wishX, wish.wishZ) || 1;
@@ -256,7 +263,7 @@ export function LavaWorld() {
         if (d.kind === 'coin') {
           s.coins += 1;
           s.score += 10;
-          addCoins(1);
+          awardCoins(1);
           sfx.coin();
           const spot = randomTile(s.tiles);
           d.x = spot.x;
@@ -265,7 +272,7 @@ export function LavaWorld() {
         } else if (d.kind === 'gem') {
           s.gems += 1;
           s.score += 40;
-          addCoins(3);
+          awardCoins(3);
           sfx.power();
           bursts.current?.burst(d.x, 0.6, d.z, 8, 3);
           const spot = randomTile(s.tiles);
@@ -275,17 +282,17 @@ export function LavaWorld() {
         } else if (d.kind === 'speed') {
           s.speedT = 6.5;
           s.score += 15;
-          addCoins(1);
+          awardCoins(1);
           sfx.power();
         } else if (d.kind === 'jump') {
           s.jumpT = 6.5;
           s.score += 15;
-          addCoins(1);
+          awardCoins(1);
           sfx.power();
         } else {
           s.magnetT = 6.5;
           s.score += 15;
-          addCoins(1);
+          awardCoins(1);
           sfx.power();
         }
       }
@@ -297,7 +304,7 @@ export function LavaWorld() {
       s.ended = true;
       if (clear && s.hearts > 0) {
         s.score += 100;
-        addCoins(5);
+        awardCoins(5);
         sfx.fanfare();
         bursts.current?.burst(s.body.x, 1, s.body.z, 24, 5);
       }
@@ -307,7 +314,7 @@ export function LavaWorld() {
         title: clear && s.hearts > 0 ? 'Time!' : 'Nice try!',
         score: String(s.score),
         best: String(best),
-        detail: clear && s.hearts > 0 ? 'You stayed sunny!' : 'The lava was tickly.',
+        detail: `${s.diff === 'normal' ? 'Normal' : s.diff === 'hard' ? 'Hard' : 'Turbo'} · ${clear && s.hearts > 0 ? 'You stayed sunny!' : 'The lava was tickly.'}`,
         mode: 'lava',
       });
     }
