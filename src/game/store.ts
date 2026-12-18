@@ -1,0 +1,418 @@
+import { useSyncExternalStore } from 'react';
+import {
+  type Brother,
+  type HatId,
+  type Look,
+  type TrailId,
+  DEFAULT_LOOKS,
+  HAT_PRICE,
+  TRAIL_PRICE,
+  sanitizeLook,
+} from './catalog';
+
+export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor';
+export type Overlay = 'none' | 'quick' | 'locker' | 'results' | 'pause';
+
+export type SaveData = {
+  v: 1;
+  active: Brother;
+  looks: { kane: Look; kash: Look };
+  coins: number;
+  hats: HatId[];
+  trails: TrailId[];
+  bestNights: number;
+  bestSurvival: number;
+  bestLava: number;
+  bestObby: number;
+  bestMeteor: number;
+  muted: boolean;
+  welcomed: boolean;
+};
+
+export type Results = {
+  title: string;
+  score: string;
+  best: string;
+  detail: string;
+  mode: Mode;
+};
+
+export type Runtime = {
+  objective: string;
+  hint: string;
+  hearts: number;
+  maxHearts: number;
+  wood: number;
+  stone: number;
+  berries: number;
+  fuel: number;
+  sword: number;
+  fort: number;
+  isNight: boolean;
+  nights: number;
+  timerLabel: string;
+  score: number;
+  combo: number;
+  pills: string;
+  nearCamp: boolean;
+  flash: '' | 'hurt' | 'yay';
+  showHearts: boolean;
+  showFuel: boolean;
+  showScore: boolean;
+  showCombo: boolean;
+  showResources: boolean;
+  swordCost: number;
+  fortCost: number;
+};
+
+const KEY = 'kk-blocky-world-v1';
+
+function freshSave(): SaveData {
+  return {
+    v: 1,
+    active: 'kane',
+    looks: { kane: { ...DEFAULT_LOOKS.kane }, kash: { ...DEFAULT_LOOKS.kash } },
+    coins: 0,
+    hats: [],
+    trails: [],
+    bestNights: 0,
+    bestSurvival: 0,
+    bestLava: 0,
+    bestObby: 0,
+    bestMeteor: 0,
+    muted: false,
+    welcomed: false,
+  };
+}
+
+function load(): SaveData {
+  const base = freshSave();
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return base;
+    const data = JSON.parse(raw) as Partial<SaveData>;
+    const looksIn = data.looks ?? { kane: undefined, kash: undefined };
+    return {
+      ...base,
+      active: data.active === 'kash' ? 'kash' : 'kane',
+      looks: {
+        kane: sanitizeLook(looksIn.kane, DEFAULT_LOOKS.kane),
+        kash: sanitizeLook(looksIn.kash, DEFAULT_LOOKS.kash),
+      },
+      coins: clampNum(data.coins, 0, 99999),
+      hats: Array.isArray(data.hats) ? data.hats.filter((h): h is HatId => typeof h === 'string' && h in HAT_PRICE) : [],
+      trails: Array.isArray(data.trails) ? data.trails.filter((t): t is TrailId => typeof t === 'string' && t in TRAIL_PRICE) : [],
+      bestNights: clampNum(data.bestNights, 0, 9999),
+      bestSurvival: clampNum(data.bestSurvival, 0, 999999),
+      bestLava: clampNum(data.bestLava, 0, 999999),
+      bestObby: clampNum(data.bestObby, 0, 99999, false),
+      bestMeteor: clampNum(data.bestMeteor, 0, 999999),
+      muted: Boolean(data.muted),
+      welcomed: Boolean(data.welcomed),
+    };
+  } catch {
+    return base;
+  }
+}
+
+function clampNum(v: unknown, min: number, max: number, floor = true) {
+  const n = typeof v === 'number' && Number.isFinite(v) ? v : min;
+  const x = floor ? Math.floor(n) : n;
+  return Math.max(min, Math.min(max, x));
+}
+
+function persist() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(save));
+  } catch {
+    /* private mode */
+  }
+}
+
+export function freshRuntime(): Runtime {
+  return {
+    objective: '',
+    hint: '',
+    hearts: 0,
+    maxHearts: 0,
+    wood: 0,
+    stone: 0,
+    berries: 0,
+    fuel: 0,
+    sword: 1,
+    fort: 1,
+    isNight: false,
+    nights: 0,
+    timerLabel: '',
+    score: 0,
+    combo: 1,
+    pills: '',
+    nearCamp: false,
+    flash: '',
+    showHearts: false,
+    showFuel: false,
+    showScore: false,
+    showCombo: false,
+    showResources: false,
+    swordCost: 3,
+    fortCost: 4,
+  };
+}
+
+let save = load();
+let welcomeToast = '';
+if (!save.welcomed) {
+  save = { ...save, welcomed: true, coins: save.coins + 20 };
+  persist();
+  welcomeToast = '20 free coins!';
+}
+
+let mode: Mode = 'start';
+let overlay: Overlay = 'none';
+let run = 1;
+let lockerWho: Brother = save.active;
+let results: Results | null = null;
+let toast = { text: welcomeToast, id: welcomeToast ? 1 : 0 };
+let pending: 'sword' | 'fort' | null = null;
+
+let runtimePending = freshRuntime();
+let runtime = runtimePending;
+
+const listeners = new Set<() => void>();
+const rtListeners = new Set<() => void>();
+
+function emit() {
+  listeners.forEach((fn) => fn());
+}
+
+export function subscribe(fn: () => void) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+export function subscribeRuntime(fn: () => void) {
+  rtListeners.add(fn);
+  return () => rtListeners.delete(fn);
+}
+
+export const getSave = () => save;
+export const getMode = () => mode;
+export const getOverlay = () => overlay;
+export const getRun = () => run;
+export const getLockerWho = () => lockerWho;
+export const getResults = () => results;
+export const getToast = () => toast;
+export const getRuntime = () => runtime;
+
+let lastRt = 0;
+export function setRuntime(partial: Partial<Runtime>, immediate = false) {
+  runtimePending = { ...runtimePending, ...partial };
+  const now = performance.now();
+  if (immediate || now - lastRt > 140) {
+    lastRt = now;
+    runtime = runtimePending;
+    rtListeners.forEach((fn) => fn());
+  }
+}
+
+export function setMode(next: Mode) {
+  mode = next;
+  overlay = 'none';
+  results = null;
+  run += 1;
+  pending = null;
+  runtimePending = freshRuntime();
+  runtime = runtimePending;
+  emit();
+  rtListeners.forEach((fn) => fn());
+}
+
+export function setOverlay(next: Overlay) {
+  overlay = next;
+  if (next === 'locker') lockerWho = save.active;
+  if (next === 'none') results = null;
+  emit();
+}
+
+export function setLockerWho(who: Brother) {
+  lockerWho = who;
+  emit();
+}
+
+export function onEscape() {
+  if (overlay === 'results') return;
+  if (overlay === 'none') {
+    if (mode !== 'start') overlay = 'pause';
+  } else {
+    overlay = 'none';
+  }
+  emit();
+}
+
+export function toggleMute() {
+  save = { ...save, muted: !save.muted };
+  persist();
+  emit();
+}
+
+export function switchBrother() {
+  const active: Brother = save.active === 'kane' ? 'kash' : 'kane';
+  save = { ...save, active };
+  lockerWho = active;
+  persist();
+  emit();
+}
+
+export function setActive(who: Brother) {
+  if (save.active === who) return;
+  save = { ...save, active: who };
+  lockerWho = who;
+  persist();
+  emit();
+}
+
+export function setLook(who: Brother, patch: Partial<Look>) {
+  const looks = { ...save.looks, [who]: { ...save.looks[who], ...patch } };
+  save = { ...save, looks };
+  persist();
+  emit();
+}
+
+export function addCoins(n: number) {
+  if (!Number.isFinite(n) || n === 0) return;
+  save = { ...save, coins: Math.max(0, Math.min(99999, save.coins + Math.floor(n))) };
+  persist();
+  emit();
+}
+
+export function equipHat(who: Brother, id: HatId): 'equipped' | 'bought' | 'need' {
+  const price = HAT_PRICE[id] ?? 0;
+  const owned = price === 0 || save.hats.includes(id);
+  if (!owned && save.coins < price) return 'need';
+  save = {
+    ...save,
+    coins: owned ? save.coins : save.coins - price,
+    hats: owned || save.hats.includes(id) ? save.hats : [...save.hats, id],
+    looks: { ...save.looks, [who]: { ...save.looks[who], hat: id } },
+  };
+  persist();
+  emit();
+  return owned ? 'equipped' : 'bought';
+}
+
+export function equipTrail(who: Brother, id: TrailId): 'equipped' | 'bought' | 'need' {
+  const price = TRAIL_PRICE[id] ?? 0;
+  const owned = price === 0 || save.trails.includes(id);
+  if (!owned && save.coins < price) return 'need';
+  save = {
+    ...save,
+    coins: owned ? save.coins : save.coins - price,
+    trails: owned || save.trails.includes(id) ? save.trails : [...save.trails, id],
+    looks: { ...save.looks, [who]: { ...save.looks[who], trail: id } },
+  };
+  persist();
+  emit();
+  return owned ? 'equipped' : 'bought';
+}
+
+export function commitSurvival(nights: number, score: number) {
+  const bestNights = Math.max(save.bestNights, nights);
+  const bestSurvival = Math.max(save.bestSurvival, score);
+  if (bestNights === save.bestNights && bestSurvival === save.bestSurvival) return;
+  save = { ...save, bestNights, bestSurvival };
+  persist();
+  emit();
+}
+
+export function commitLava(score: number) {
+  if (score <= save.bestLava) return;
+  save = { ...save, bestLava: score };
+  persist();
+  emit();
+}
+
+export function commitMeteor(score: number) {
+  if (score <= save.bestMeteor) return;
+  save = { ...save, bestMeteor: score };
+  persist();
+  emit();
+}
+
+export function commitObby(seconds: number) {
+  if (seconds <= 0) return;
+  if (save.bestObby !== 0 && seconds >= save.bestObby) return;
+  save = { ...save, bestObby: Number(seconds.toFixed(2)) };
+  persist();
+  emit();
+}
+
+export function showResults(next: Results) {
+  results = next;
+  overlay = 'results';
+  emit();
+}
+
+export function replay() {
+  const keep = mode;
+  mode = keep;
+  overlay = 'none';
+  results = null;
+  run += 1;
+  pending = null;
+  runtimePending = freshRuntime();
+  runtime = runtimePending;
+  emit();
+  rtListeners.forEach((fn) => fn());
+}
+
+export function pushToast(text: string) {
+  toast = { text, id: toast.id + 1 };
+  emit();
+}
+
+export function queueUpgrade(kind: 'sword' | 'fort') {
+  pending = kind;
+}
+
+export function takeUpgrade() {
+  const value = pending;
+  pending = null;
+  return value;
+}
+
+export function useSave() {
+  return useSyncExternalStore(subscribe, getSave, getSave);
+}
+export function useMode() {
+  return useSyncExternalStore(subscribe, getMode, getMode);
+}
+export function useRun() {
+  return useSyncExternalStore(subscribe, getRun, getRun);
+}
+export function useOverlay() {
+  return useSyncExternalStore(subscribe, getOverlay, getOverlay);
+}
+export function useLockerWho() {
+  return useSyncExternalStore(subscribe, getLockerWho, getLockerWho);
+}
+export function useResults() {
+  return useSyncExternalStore(subscribe, getResults, getResults);
+}
+export function useToast() {
+  return useSyncExternalStore(subscribe, getToast, getToast);
+}
+export function useRuntime() {
+  return useSyncExternalStore(subscribeRuntime, getRuntime, getRuntime);
+}
+
+export function installDebug() {
+  window.__blocky = {
+    get: () => ({
+      mode,
+      run,
+      overlay,
+      save,
+      runtime,
+    }),
+  };
+}
