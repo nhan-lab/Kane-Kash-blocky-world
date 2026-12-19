@@ -42,7 +42,7 @@ let pinchDist = 0;
 
 export function is3DPlayMode() {
   const m = getMode();
-  return m !== 'start' && m !== 'piano' && m !== 'defense' && m !== 'toddler';
+  return m !== 'start' && m !== 'piano' && m !== 'defense' && m !== 'toddler' && m !== 'animals';
 }
 
 function controlsLive() {

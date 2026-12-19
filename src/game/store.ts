@@ -13,7 +13,7 @@ import {
   sanitizeLook,
 } from './catalog';
 
-export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor' | 'piano' | 'laser' | 'color' | 'defense' | 'toddler';
+export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor' | 'piano' | 'laser' | 'color' | 'defense' | 'toddler' | 'animals';
 export type Overlay = 'none' | 'quick' | 'locker' | 'results' | 'pause';
 
 export type SaveData = {
@@ -35,6 +35,7 @@ export type SaveData = {
   controlSpeed: ControlSpeed;
   bestDefense: number;
   toddlerStars: number;
+  animalStars: number;
   muted: boolean;
   welcomed: boolean;
 };
@@ -97,6 +98,7 @@ function freshSave(): SaveData {
     controlSpeed: 'normal',
     bestDefense: 0,
     toddlerStars: 0,
+    animalStars: 0,
     muted: false,
     welcomed: false,
   };
@@ -136,6 +138,7 @@ function load(): SaveData {
       controlSpeed: data.controlSpeed === 'slow' || data.controlSpeed === 'fast' ? data.controlSpeed : 'normal',
       bestDefense: clampNum(data.bestDefense, 0, 99999),
       toddlerStars: clampNum(data.toddlerStars, 0, 999999),
+      animalStars: clampNum(data.animalStars, 0, 999999),
       muted: Boolean(data.muted),
       welcomed: Boolean(data.welcomed),
     };
@@ -415,6 +418,13 @@ export function setDifficulty(next: Difficulty) {
     rtListeners.forEach((fn) => fn());
   }
   emit();
+}
+
+export function addAnimalStar() {
+  save = { ...save, animalStars: Math.min(999999, save.animalStars + 1) };
+  persist();
+  emit();
+  return save.animalStars;
 }
 
 export function commitDefense(wave: number) {
