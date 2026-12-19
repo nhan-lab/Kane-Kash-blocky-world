@@ -13,7 +13,7 @@ import {
 } from '../game/catalog';
 import { setMuted, sfx, unlockAudio } from '../game/audio';
 import { attachInput, clearHold, input } from '../game/input';
-import { onTouchDown, onTouchMove, onTouchUp, projectToScreen, touch } from '../game/touch';
+import { onTouchDown, onTouchMove, onTouchUp, stick } from '../game/touch';
 import { DIFFICULTIES } from '../game/difficulty';
 import { CONTROL_SPEEDS } from '../game/sensitivity';
 import { PianoTiles } from './PianoTiles';
@@ -125,7 +125,7 @@ export function Interface() {
         onPointerCancel={(e) => onTouchUp(e.nativeEvent)}
         onContextMenu={(e) => e.preventDefault()}
       />
-      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && <TapRing />}
+      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && <DynamicStick />}
       <div className={`vignette ${runtime.isNight ? 'on' : ''}`} />
       <div className={`flash-ring ${runtime.flash}`} />
       <div data-testid="mode" data-mode={mode} data-overlay={overlay} className="mode-probe" />
@@ -167,7 +167,7 @@ export function Interface() {
               <span>Beat {Math.max(save.bestPiano.bounce, save.bestPiano.neon, save.bestPiano.turbo)}</span>
               <span>Defend {save.bestDefense}</span>
             </div>
-            <p className="hint-keys">Tap to run · Drag to steer · WASD move · Space jump · E bonk</p>
+            <p className="hint-keys">Left thumb move · Right side look · WASD + drag camera · Space jump · E bonk</p>
           </section>
         </div>
       )}
@@ -354,32 +354,32 @@ function TouchControls({ label }: { label: string }) {
   );
 }
 
-function TapRing() {
-  const ref = useRef<HTMLDivElement>(null);
+function DynamicStick() {
+  const base = useRef<HTMLDivElement>(null);
+  const knob = useRef<HTMLDivElement>(null);
+  const mode = useMode();
+  const overlay = useOverlay();
   useEffect(() => {
     let raf = 0;
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      const el = ref.current;
-      if (!el) return;
-      const show = touch.targetActive && (touch.dragRing || performance.now() < touch.ringUntil + 600);
-      if (!show) {
-        el.style.opacity = '0';
-        return;
-      }
-      const p = projectToScreen(touch.targetX, touch.player.y + 0.05, touch.targetZ);
-      if (!p.ok) {
-        el.style.opacity = '0';
-        return;
-      }
-      el.style.opacity = '1';
-      el.style.transform = 'translate(' + p.x + 'px, ' + p.y + 'px) translate(-50%, -50%)';
-      el.classList.toggle('drag', touch.dragRing);
+      const b = base.current;
+      const k = knob.current;
+      if (!b || !k) return;
+      const show = stick.active && overlay === 'none' && mode !== 'start';
+      b.style.opacity = show ? '1' : '0';
+      if (!show) return;
+      b.style.transform = 'translate(' + stick.baseX + 'px, ' + stick.baseY + 'px) translate(-50%, -50%)';
+      k.style.transform = 'translate(' + stick.knobX + 'px, ' + stick.knobY + 'px) translate(-50%, -50%)';
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, []);
-  return <div ref={ref} className="tap-ring" data-testid="tap-ring" />;
+  }, [mode, overlay]);
+  return (
+    <div ref={base} className="dyn-stick" data-testid="dyn-stick">
+      <div ref={knob} className="dyn-knob" />
+    </div>
+  );
 }
 
 function Locker() {

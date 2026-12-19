@@ -360,3 +360,25 @@ html.touch-ui .app.mode-start .toast {
   .td-manage .td-btn { min-height: 44px; font-size: 14px; }
   .td-stage { bottom: 4px; }
 }
+
+/* ---- Roblox-style dynamic thumbstick ---- */
+.dyn-stick {
+  position: absolute; left: 0; top: 0; width: 124px; height: 124px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(20, 20, 28, 0.22);
+  box-shadow: 0 0 0 2px rgba(47, 107, 255, 0.35), inset 0 0 18px rgba(255, 45, 138, 0.18);
+  pointer-events: none; z-index: 3; opacity: 0; transition: opacity 0.08s linear;
+}
+.dyn-knob {
+  position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72); border: 3px solid rgba(20, 20, 28, 0.55);
+}
+.touch-jump {
+  background: rgba(20, 20, 28, 0.55) !important; border: 3px solid rgba(255, 255, 255, 0.75) !important;
+  box-shadow: 0 0 0 3px rgba(47, 107, 255, 0.7) !important; width: 96px; height: 96px;
+}
+.touch-act {
+  right: calc(118px + env(safe-area-inset-right)) !important;
+  bottom: calc(30px + env(safe-area-inset-bottom)) !important;
+  background: rgba(20, 20, 28, 0.5) !important; border: 3px solid rgba(255, 255, 255, 0.65) !important;
+  box-shadow: 0 0 0 3px rgba(255, 45, 138, 0.7) !important; width: 74px !important; height: 74px !important;
+}
