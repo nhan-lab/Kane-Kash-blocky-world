@@ -17,6 +17,7 @@ import { onTouchDown, onTouchMove, onTouchUp, projectToScreen, touch } from '../
 import { DIFFICULTIES } from '../game/difficulty';
 import { CONTROL_SPEEDS } from '../game/sensitivity';
 import { PianoTiles } from './PianoTiles';
+import { TowerDefense } from './TowerDefense';
 import {
   equipHat,
   equipTrail,
@@ -50,6 +51,7 @@ const GAMES = [
   { mode: 'obby' as const, name: 'Jump', hint: 'Obby', color: '#2F6BFF' },
   { mode: 'meteor' as const, name: 'Dodge', hint: 'Meteors', color: '#B06BFF' },
   { mode: 'piano' as const, name: 'Beat', hint: 'Piano Tiles', color: '#FFC93C' },
+  { mode: 'defense' as const, name: 'Defend', hint: 'Tower Defense', color: '#3DDC97' },
   { mode: 'laser' as const, name: 'Laser', hint: 'Laser Jump', color: '#3DDC97' },
   { mode: 'color' as const, name: 'Color', hint: 'Color Dash', color: '#FF7A32' },
   { mode: 'hub' as const, name: 'Hub', hint: 'Plaza', color: '#FF2D8A' },
@@ -117,13 +119,13 @@ export function Interface() {
       <div
         className="look-layer"
         data-testid="lookpad"
-        onPointerDown={(e) => { if (mode !== 'piano') onTouchDown(e.nativeEvent); }}
+        onPointerDown={(e) => { if (mode !== 'piano' && mode !== 'defense') onTouchDown(e.nativeEvent); }}
         onPointerMove={(e) => onTouchMove(e.nativeEvent)}
         onPointerUp={(e) => onTouchUp(e.nativeEvent)}
         onPointerCancel={(e) => onTouchUp(e.nativeEvent)}
         onContextMenu={(e) => e.preventDefault()}
       />
-      {mode !== 'start' && mode !== 'piano' && <TapRing />}
+      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && <TapRing />}
       <div className={`vignette ${runtime.isNight ? 'on' : ''}`} />
       <div className={`flash-ring ${runtime.flash}`} />
       <div data-testid="mode" data-mode={mode} data-overlay={overlay} className="mode-probe" />
@@ -163,6 +165,7 @@ export function Interface() {
               <span>Laser {save.bestLaser}</span>
               <span>Color {save.bestColor}</span>
               <span>Beat {Math.max(save.bestPiano.bounce, save.bestPiano.neon, save.bestPiano.turbo)}</span>
+              <span>Defend {save.bestDefense}</span>
             </div>
             <p className="hint-keys">Tap to run · Drag to steer · WASD move · Space jump · E bonk</p>
           </section>
@@ -232,8 +235,9 @@ export function Interface() {
         </div>
       )}
 
-      {mode !== 'start' && mode !== 'piano' && <TouchControls label={actionLabel(mode)} />}
+      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && <TouchControls label={actionLabel(mode)} />}
       {mode === 'piano' && <PianoTiles key="piano" />}
+      {mode === 'defense' && <TowerDefense key="defense" />}
 
       {overlay === 'quick' && (
         <div className="modal-back">

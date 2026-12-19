@@ -13,7 +13,7 @@ import {
   sanitizeLook,
 } from './catalog';
 
-export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor' | 'piano' | 'laser' | 'color';
+export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor' | 'piano' | 'laser' | 'color' | 'defense';
 export type Overlay = 'none' | 'quick' | 'locker' | 'results' | 'pause';
 
 export type SaveData = {
@@ -33,6 +33,7 @@ export type SaveData = {
   bestPiano: { bounce: number; neon: number; turbo: number };
   difficulty: Difficulty;
   controlSpeed: ControlSpeed;
+  bestDefense: number;
   muted: boolean;
   welcomed: boolean;
 };
@@ -93,6 +94,7 @@ function freshSave(): SaveData {
     bestPiano: { bounce: 0, neon: 0, turbo: 0 },
     difficulty: 'normal',
     controlSpeed: 'normal',
+    bestDefense: 0,
     muted: false,
     welcomed: false,
   };
@@ -130,6 +132,7 @@ function load(): SaveData {
       },
       difficulty: data.difficulty === 'hard' || data.difficulty === 'turbo' ? data.difficulty : 'normal',
       controlSpeed: data.controlSpeed === 'slow' || data.controlSpeed === 'fast' ? data.controlSpeed : 'normal',
+      bestDefense: clampNum(data.bestDefense, 0, 99999),
       muted: Boolean(data.muted),
       welcomed: Boolean(data.welcomed),
     };
@@ -408,6 +411,13 @@ export function setDifficulty(next: Difficulty) {
     runtime = runtimePending;
     rtListeners.forEach((fn) => fn());
   }
+  emit();
+}
+
+export function commitDefense(wave: number) {
+  if (wave <= save.bestDefense) return;
+  save = { ...save, bestDefense: wave };
+  persist();
   emit();
 }
 

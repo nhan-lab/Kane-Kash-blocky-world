@@ -22,6 +22,7 @@ const PORTALS: { mode: Mode; label: string; color: string; x: number; z: number 
   { mode: 'piano', label: 'BEAT', color: '#FFC93C', x: -5.4, z: 5.4 },
   { mode: 'laser', label: 'LASER', color: '#3DDC97', x: 5.4, z: -5.4 },
   { mode: 'color', label: 'COLOR', color: '#FF7A32', x: -5.4, z: -5.4 },
+  { mode: 'defense', label: 'DEFEND', color: '#FFC93C', x: 6.3, z: 4.3 },
 ];
 
 const COIN_SPOTS = [
