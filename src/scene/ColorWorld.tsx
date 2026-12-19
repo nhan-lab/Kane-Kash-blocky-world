@@ -10,6 +10,7 @@ import { makeAnim, type AnimState } from './anim';
 import { Bursts } from './bursts';
 import { makeCam, updateFollowCamera, type Cam } from './camera';
 import { Character } from './Character';
+import { Pet } from './Pet';
 import { Clouds, FunLights, SkyFill } from './stageBits';
 
 const N = 5;
@@ -288,6 +289,7 @@ export function ColorWorld() {
         </mesh>
       ))}
       <Character anim={anim} />
+      <Pet anim={anim} debugKey="follow" />
       <ColorBanner sim={sim} />
     </>
   );

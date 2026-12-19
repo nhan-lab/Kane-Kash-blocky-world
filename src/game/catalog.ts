@@ -20,6 +20,7 @@ export type Brother = 'kane' | 'kash';
 export type OutfitId = 'arcade' | 'explorer' | 'ninja' | 'astronaut' | 'knight' | 'hero';
 export type HatId = 'none' | 'cap' | 'headphones' | 'shades' | 'dino' | 'crown' | 'wizard';
 export type TrailId = 'none' | 'spark' | 'bubbles' | 'stars' | 'rainbow';
+export type PetId = 'none' | 'puppy' | 'kitty' | 'duck' | 'bunny' | 'panda' | 'fox' | 'dino' | 'dragon';
 
 export type Look = {
   skin: string;
@@ -29,6 +30,7 @@ export type Look = {
   outfit: OutfitId;
   hat: HatId;
   trail: TrailId;
+  pet: PetId;
 };
 
 export const OUTFITS: { id: OutfitId; name: string }[] = [
@@ -56,6 +58,18 @@ export const TRAILS: { id: TrailId; name: string; price: number }[] = [
   { id: 'bubbles', name: 'Bubbles', price: 30 },
   { id: 'stars', name: 'Stars', price: 48 },
   { id: 'rainbow', name: 'Rainbow', price: 90 },
+];
+
+export const PETS: { id: PetId; name: string; emoji: string; price: number }[] = [
+  { id: 'none', name: 'No Pet', emoji: '🚫', price: 0 },
+  { id: 'puppy', name: 'Puppy', emoji: '🐶', price: 0 },
+  { id: 'kitty', name: 'Kitty', emoji: '🐱', price: 15 },
+  { id: 'duck', name: 'Duckling', emoji: '🐥', price: 20 },
+  { id: 'bunny', name: 'Bunny', emoji: '🐰', price: 25 },
+  { id: 'panda', name: 'Panda', emoji: '🐼', price: 35 },
+  { id: 'fox', name: 'Fox', emoji: '🦊', price: 45 },
+  { id: 'dino', name: 'Baby Dino', emoji: '🦖', price: 60 },
+  { id: 'dragon', name: 'Mini Dragon', emoji: '🐉', price: 80 },
 ];
 
 export const SWATCHES: { name: string; hex: string }[] = [
@@ -87,6 +101,7 @@ export const DEFAULT_LOOKS: Record<Brother, Look> = {
     outfit: 'arcade',
     hat: 'none',
     trail: 'none',
+    pet: 'puppy',
   },
   kash: {
     skin: '#F6D0AE',
@@ -96,21 +111,24 @@ export const DEFAULT_LOOKS: Record<Brother, Look> = {
     outfit: 'arcade',
     hat: 'none',
     trail: 'none',
+    pet: 'puppy',
   },
 };
 
 export const HAT_PRICE: Record<HatId, number> = Object.fromEntries(HATS.map((h) => [h.id, h.price])) as Record<HatId, number>;
 export const TRAIL_PRICE: Record<TrailId, number> = Object.fromEntries(TRAILS.map((h) => [h.id, h.price])) as Record<TrailId, number>;
+export const PET_PRICE: Record<PetId, number> = Object.fromEntries(PETS.map((p) => [p.id, p.price])) as Record<PetId, number>;
 
 const OUTFIT_IDS = new Set(OUTFITS.map((o) => o.id));
 const HAT_IDS = new Set(HATS.map((h) => h.id));
 const TRAIL_IDS = new Set(TRAILS.map((t) => t.id));
+const PET_IDS = new Set<string>(PETS.map((p) => p.id));
 
 function isHex(v: unknown): v is string {
   return typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
 }
 
-export function sanitizeLook(raw: Partial<Look> | undefined, fallback: Look): Look {
+export function sanitizeLook(raw: (Partial<Look> & { pet?: unknown }) | undefined, fallback: Look): Look {
   if (!raw) return { ...fallback };
   return {
     skin: isHex(raw.skin) ? raw.skin : fallback.skin,
@@ -120,6 +138,7 @@ export function sanitizeLook(raw: Partial<Look> | undefined, fallback: Look): Lo
     outfit: raw.outfit && OUTFIT_IDS.has(raw.outfit) ? raw.outfit : fallback.outfit,
     hat: raw.hat && HAT_IDS.has(raw.hat) ? raw.hat : 'none',
     trail: raw.trail && TRAIL_IDS.has(raw.trail) ? raw.trail : 'none',
+    pet: typeof raw.pet === 'string' && PET_IDS.has(raw.pet) ? (raw.pet as PetId) : 'puppy',
   };
 }
 

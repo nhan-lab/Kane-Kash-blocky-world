@@ -5,6 +5,7 @@ import { input } from '../game/input';
 import { getOverlay, getSave } from '../game/store';
 import { makeAnim, type AnimState } from './anim';
 import { Character } from './Character';
+import { Pet } from './Pet';
 import { Clouds, FunLights, SkyFill } from './stageBits';
 
 export function Showcase() {
@@ -96,6 +97,8 @@ export function Showcase() {
       </mesh>
       <Character anim={kane} />
       <Character anim={kash} />
+      <Pet anim={kane} variant="showcase" debugKey="kane" />
+      <Pet anim={kash} variant="showcase" debugKey="kash" />
     </>
   );
 }

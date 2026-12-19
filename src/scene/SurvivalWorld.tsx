@@ -12,6 +12,7 @@ import { Bursts } from './bursts';
 import { linkView } from '../game/touch';
 import { makeCam, updateFollowCamera, type Cam } from './camera';
 import { Character } from './Character';
+import { Pet } from './Pet';
 import { ISLAND, islandTop } from './island';
 import { Clouds, SkyFill } from './stageBits';
 
@@ -801,6 +802,7 @@ export function SurvivalWorld() {
       ))}
 
       <Character anim={playerAnim} />
+      <Pet anim={playerAnim} debugKey="follow" />
       <Character anim={buddyAnim} />
     </>
   );

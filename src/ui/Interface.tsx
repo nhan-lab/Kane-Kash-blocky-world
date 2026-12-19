@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   HATS,
+  PETS,
   OUTFITS,
   SKINS,
   SWATCHES,
@@ -9,6 +10,7 @@ import {
   otherBrother,
   type Brother,
   type HatId,
+  type PetId,
   type TrailId,
 } from '../game/catalog';
 import { setMuted, sfx, unlockAudio } from '../game/audio';
@@ -24,6 +26,7 @@ import { BlockyDiner } from './BlockyDiner';
 import {
   equipHat,
   equipTrail,
+  equipPet,
   installDebug,
   pushToast,
   queueUpgrade,
@@ -155,11 +158,13 @@ export function Interface() {
             <div className="bro-pick">
               <button className={save.active === 'kane' ? 'pick on' : 'pick'} onClick={() => tap(() => setActive('kane'))} data-testid="pick-kane">
                 <CssBuddy who="kane" look={save.looks.kane} />
+                {save.looks.kane.pet !== 'none' && <span className="pet-badge small" aria-hidden="true">{PETS.find((p) => p.id === save.looks.kane.pet)?.emoji}</span>}
                 <b>Kane</b>
                 <small>Big brother</small>
               </button>
               <button className={save.active === 'kash' ? 'pick on' : 'pick'} onClick={() => tap(() => setActive('kash'))} data-testid="pick-kash">
                 <CssBuddy who="kash" look={save.looks.kash} />
+                {save.looks.kash.pet !== 'none' && <span className="pet-badge small" aria-hidden="true">{PETS.find((p) => p.id === save.looks.kash.pet)?.emoji}</span>}
                 <b>Kash</b>
                 <small>Little brother</small>
               </button>
@@ -447,6 +452,18 @@ function Locker() {
       pushToast('New trail!');
     } else sfx.click();
   };
+  const buyPet = (id: PetId) => {
+    unlockAudio();
+    const result = equipPet(who, id);
+    if (result === 'need') {
+      sfx.nope();
+      const price = PETS.find((p) => p.id === id)?.price ?? 0;
+      pushToast(`Need ${price} coins`);
+    } else if (result === 'bought') {
+      sfx.fanfare();
+      pushToast('New pet!');
+    } else sfx.click();
+  };
   return (
     <div className="modal-back side">
       <section className="sheet locker">
@@ -461,12 +478,30 @@ function Locker() {
         </div>
         <div className="preview-row">
           <CssBuddy who={who} look={look} />
+          {look.pet !== 'none' && (
+            <span className="pet-badge" data-testid="locker-pet-badge" title={PETS.find((p) => p.id === look.pet)?.name}>
+              {PETS.find((p) => p.id === look.pet)?.emoji}
+            </span>
+          )}
           <button className="btn blue" onClick={() => { unlockAudio(); sfx.click(); setActive(who); pushToast(`Playing ${brotherName(who)}`); }}>Play {brotherName(who)}</button>
         </div>
         <Swatches label="Skin" value={look.skin} colors={SKINS} onPick={(hex) => setLook(who, { skin: hex })} />
         <Swatches label="Shirt" value={look.shirt} colors={SWATCHES} onPick={(hex) => setLook(who, { shirt: hex })} />
         <Swatches label="Pants" value={look.pants} colors={SWATCHES} onPick={(hex) => setLook(who, { pants: hex })} />
         <Swatches label="Accent" value={look.accent} colors={SWATCHES} onPick={(hex) => setLook(who, { accent: hex })} />
+        <p className="row-label">Pets 🐾</p>
+        <div className="choice-grid pet-grid" data-testid="pet-grid">
+          {PETS.map((p) => {
+            const owned = p.price === 0 || save.pets.includes(p.id);
+            return (
+              <button key={p.id} className={look.pet === p.id ? 'choice pet-choice on' : 'choice pet-choice'} data-testid={`pet-${p.id}`} data-owned={owned ? 'yes' : 'no'} onClick={() => buyPet(p.id)}>
+                <span className="pet-emoji" aria-hidden="true">{p.emoji}</span>
+                {p.name}
+                <small>{look.pet === p.id ? 'Following!' : p.price === 0 ? 'Free' : owned ? 'Yours' : `${p.price} coins`}</small>
+              </button>
+            );
+          })}
+        </div>
         <p className="row-label">Outfit</p>
         <div className="choice-grid">
           {OUTFITS.map((o) => (

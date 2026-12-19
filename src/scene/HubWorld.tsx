@@ -11,6 +11,7 @@ import { makeAnim, type AnimState } from './anim';
 import { linkView } from '../game/touch';
 import { makeCam, updateFollowCamera, type Cam } from './camera';
 import { Character } from './Character';
+import { Pet } from './Pet';
 import { labelTexture } from './labels';
 import { Clouds, FunLights, SkyFill } from './stageBits';
 
@@ -340,6 +341,7 @@ export function HubWorld() {
         </group>
       ))}
       <Character anim={playerAnim} />
+      <Pet anim={playerAnim} debugKey="follow" />
       <Character anim={buddyAnim} />
     </>
   );

@@ -1002,3 +1002,18 @@ html.touch-ui .app.mode-start .toast {
   .din-modal.shop .din-upgrade { min-height: 58px; padding: 4px 8px; }
   .din-modal.shop .din-up-icon { font-size: 26px; }
 }
+
+/* ---------- Blocky Pets ---------- */
+.pet-grid { grid-template-columns: repeat(3, 1fr); }
+.pet-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 64px; padding: 4px 2px; }
+.pet-emoji { font-size: 26px; line-height: 1.1; }
+.pet-badge { display: inline-grid; place-items: center; width: 44px; height: 44px; font-size: 28px; background: #fff6d6; border: 3px solid var(--ink); border-radius: 50%; box-shadow: 3px 3px 0 var(--ink); }
+.pet-badge.small { position: absolute; right: 4px; bottom: 30px; width: 30px; height: 30px; font-size: 19px; border-width: 2px; box-shadow: 2px 2px 0 var(--ink); }
+.pick { position: relative; }
+@media (max-height: 480px) {
+  .pet-choice { min-height: 52px; }
+  .pet-emoji { font-size: 20px; }
+}
+@media (max-width: 380px) {
+  .pet-grid { grid-template-columns: repeat(3, 1fr); }
+}

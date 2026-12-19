@@ -10,6 +10,7 @@ import { Bursts } from './bursts';
 import { linkView } from '../game/touch';
 import { makeCam, updateFollowCamera, type Cam } from './camera';
 import { Character } from './Character';
+import { Pet } from './Pet';
 import { createCourse, platformUnder, tickCourse, type CoursePlat } from './course';
 import { Clouds, FunLights, SkyFill } from './stageBits';
 
@@ -272,6 +273,7 @@ export function ObbyWorld() {
         </mesh>
       ))}
       <Character anim={anim} />
+      <Pet anim={anim} debugKey="follow" />
     </>
   );
 }

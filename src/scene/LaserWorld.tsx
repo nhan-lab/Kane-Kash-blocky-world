@@ -10,6 +10,7 @@ import { makeAnim, type AnimState } from './anim';
 import { Bursts } from './bursts';
 import { makeCam, updateFollowCamera, type Cam } from './camera';
 import { Character } from './Character';
+import { Pet } from './Pet';
 import { Clouds, FunLights, SkyFill } from './stageBits';
 
 const ARENA = 8.6;
@@ -318,6 +319,7 @@ export function LaserWorld() {
         </group>
       ))}
       <Character anim={anim} />
+      <Pet anim={anim} debugKey="follow" />
     </>
   );
 }

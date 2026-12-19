@@ -5,11 +5,13 @@ import { clearTouchTarget } from './touch';
 import {
   type Brother,
   type HatId,
+  type PetId,
   type Look,
   type TrailId,
   DEFAULT_LOOKS,
   HAT_PRICE,
   TRAIL_PRICE,
+  PET_PRICE,
   sanitizeLook,
 } from './catalog';
 
@@ -23,6 +25,7 @@ export type SaveData = {
   coins: number;
   hats: HatId[];
   trails: TrailId[];
+  pets: PetId[];
   bestNights: number;
   bestSurvival: number;
   bestLava: number;
@@ -87,6 +90,7 @@ function freshSave(): SaveData {
     coins: 0,
     hats: [],
     trails: [],
+    pets: [],
     bestNights: 0,
     bestSurvival: 0,
     bestLava: 0,
@@ -124,6 +128,7 @@ function load(): SaveData {
       coins: clampNum(data.coins, 0, 99999),
       hats: Array.isArray(data.hats) ? data.hats.filter((h): h is HatId => typeof h === 'string' && h in HAT_PRICE) : [],
       trails: Array.isArray(data.trails) ? data.trails.filter((t): t is TrailId => typeof t === 'string' && t in TRAIL_PRICE) : [],
+      pets: Array.isArray((data as { pets?: unknown }).pets) ? ((data as { pets?: unknown[] }).pets ?? []).filter((t): t is PetId => typeof t === 'string' && t in PET_PRICE) : [],
       bestNights: clampNum(data.bestNights, 0, 9999),
       bestSurvival: clampNum(data.bestSurvival, 0, 999999),
       bestLava: clampNum(data.bestLava, 0, 999999),
@@ -347,6 +352,21 @@ export function equipTrail(who: Brother, id: TrailId): 'equipped' | 'bought' | '
     coins: owned ? save.coins : save.coins - price,
     trails: owned || save.trails.includes(id) ? save.trails : [...save.trails, id],
     looks: { ...save.looks, [who]: { ...save.looks[who], trail: id } },
+  };
+  persist();
+  emit();
+  return owned ? 'equipped' : 'bought';
+}
+
+export function equipPet(who: Brother, id: PetId): 'equipped' | 'bought' | 'need' {
+  const price = PET_PRICE[id] ?? 0;
+  const owned = price === 0 || save.pets.includes(id);
+  if (!owned && save.coins < price) return 'need';
+  save = {
+    ...save,
+    coins: owned ? save.coins : save.coins - price,
+    pets: owned || save.pets.includes(id) ? save.pets : [...save.pets, id],
+    looks: { ...save.looks, [who]: { ...save.looks[who], pet: id } },
   };
   persist();
   emit();

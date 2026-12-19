@@ -6,6 +6,7 @@ import { Bursts } from './bursts';
 import { linkView } from '../game/touch';
 import { makeCam, updateFollowCamera, type Cam } from './camera';
 import { Character } from './Character';
+import { Pet } from './Pet';
 import { makeAnim, type AnimState } from './anim';
 import { Clouds, FunLights, SkyFill } from './stageBits';
 import { takeAction, takeJump, wishFromCamera } from '../game/input';
@@ -404,6 +405,7 @@ export function LavaWorld() {
         </group>
       ))}
       <Character anim={anim} />
+      <Pet anim={anim} debugKey="follow" />
     </>
   );
 }
