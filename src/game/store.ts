@@ -13,7 +13,7 @@ import {
   sanitizeLook,
 } from './catalog';
 
-export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor' | 'piano' | 'laser' | 'color' | 'defense' | 'toddler' | 'animals';
+export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor' | 'piano' | 'laser' | 'color' | 'defense' | 'toddler' | 'animals' | 'diner';
 export type Overlay = 'none' | 'quick' | 'locker' | 'results' | 'pause';
 
 export type SaveData = {
@@ -36,6 +36,7 @@ export type SaveData = {
   bestDefense: number;
   toddlerStars: number;
   animalStars: number;
+  bestDiner: number;
   muted: boolean;
   welcomed: boolean;
 };
@@ -99,6 +100,7 @@ function freshSave(): SaveData {
     bestDefense: 0,
     toddlerStars: 0,
     animalStars: 0,
+    bestDiner: 0,
     muted: false,
     welcomed: false,
   };
@@ -139,6 +141,7 @@ function load(): SaveData {
       bestDefense: clampNum(data.bestDefense, 0, 99999),
       toddlerStars: clampNum(data.toddlerStars, 0, 999999),
       animalStars: clampNum(data.animalStars, 0, 999999),
+      bestDiner: clampNum(data.bestDiner, 0, 9999),
       muted: Boolean(data.muted),
       welcomed: Boolean(data.welcomed),
     };
@@ -425,6 +428,13 @@ export function addAnimalStar() {
   persist();
   emit();
   return save.animalStars;
+}
+
+export function commitDiner(day: number) {
+  if (day <= save.bestDiner) return;
+  save = { ...save, bestDiner: Math.min(9999, day) };
+  persist();
+  emit();
 }
 
 export function commitDefense(wave: number) {
