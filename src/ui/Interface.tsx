@@ -18,6 +18,7 @@ import { DIFFICULTIES } from '../game/difficulty';
 import { CONTROL_SPEEDS } from '../game/sensitivity';
 import { PianoTiles } from './PianoTiles';
 import { TowerDefense } from './TowerDefense';
+import { ColorsAnd123 } from './ColorsAnd123';
 import {
   equipHat,
   equipTrail,
@@ -54,6 +55,7 @@ const GAMES = [
   { mode: 'defense' as const, name: 'Defend', hint: 'Tower Defense', color: '#3DDC97' },
   { mode: 'laser' as const, name: 'Laser', hint: 'Laser Jump', color: '#3DDC97' },
   { mode: 'color' as const, name: 'Color', hint: 'Color Dash', color: '#FF7A32' },
+  { mode: 'toddler' as const, name: '123', hint: 'Colors & 123', color: '#FF6BC1' },
   { mode: 'hub' as const, name: 'Hub', hint: 'Plaza', color: '#FF2D8A' },
 ];
 
@@ -119,13 +121,13 @@ export function Interface() {
       <div
         className="look-layer"
         data-testid="lookpad"
-        onPointerDown={(e) => { if (mode !== 'piano' && mode !== 'defense') onTouchDown(e.nativeEvent); }}
+        onPointerDown={(e) => { if (mode !== 'piano' && mode !== 'defense' && mode !== 'toddler') onTouchDown(e.nativeEvent); }}
         onPointerMove={(e) => onTouchMove(e.nativeEvent)}
         onPointerUp={(e) => onTouchUp(e.nativeEvent)}
         onPointerCancel={(e) => onTouchUp(e.nativeEvent)}
         onContextMenu={(e) => e.preventDefault()}
       />
-      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && <DynamicStick />}
+      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && <DynamicStick />}
       <div className={`vignette ${runtime.isNight ? 'on' : ''}`} />
       <div className={`flash-ring ${runtime.flash}`} />
       <div data-testid="mode" data-mode={mode} data-overlay={overlay} className="mode-probe" />
@@ -136,6 +138,10 @@ export function Interface() {
             <p className="kicker">Kane <i>&</i> Kash's</p>
             <h1>Blocky World</h1>
             <p className="tag">Survival & arcade · Kid-safe · No ads</p>
+            <button className="btn xl toddler-btn toddler-top" onClick={() => tap(() => setMode('toddler'))} data-testid="play-toddler-top">
+              <span className="toddler-btn-icons" aria-hidden="true">🌈 🎨 ⭐</span>
+              <span>Colors &amp; 123</span>
+            </button>
             <div className="bro-pick">
               <button className={save.active === 'kane' ? 'pick on' : 'pick'} onClick={() => tap(() => setActive('kane'))} data-testid="pick-kane">
                 <CssBuddy who="kane" look={save.looks.kane} />
@@ -150,6 +156,11 @@ export function Interface() {
             </div>
             <button className="btn xl blue" onClick={() => tap(() => setMode('hub'))} data-testid="play-hub">
               <IconPlay /> Play
+            </button>
+            <button className="btn xl toddler-btn" onClick={() => tap(() => setMode('toddler'))} data-testid="play-toddler">
+              <span className="toddler-btn-icons" aria-hidden="true">🌈 🎨 ⭐</span>
+              <span>Colors &amp; 123</span>
+              <small>For little ones</small>
             </button>
             <button className="btn xl pink" onClick={() => tap(() => setOverlay('quick'))} data-testid="open-quick">
               Quick Play
@@ -166,6 +177,7 @@ export function Interface() {
               <span>Color {save.bestColor}</span>
               <span>Beat {Math.max(save.bestPiano.bounce, save.bestPiano.neon, save.bestPiano.turbo)}</span>
               <span>Defend {save.bestDefense}</span>
+              <span>⭐ 123: {save.toddlerStars}</span>
             </div>
             <p className="hint-keys">Left thumb move · Right side look · WASD + drag camera · Space jump · E bonk</p>
           </section>
@@ -235,9 +247,10 @@ export function Interface() {
         </div>
       )}
 
-      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && <TouchControls label={actionLabel(mode)} />}
+      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && <TouchControls label={actionLabel(mode)} />}
       {mode === 'piano' && <PianoTiles key="piano" />}
       {mode === 'defense' && <TowerDefense key="defense" />}
+      {mode === 'toddler' && <ColorsAnd123 key="toddler" />}
 
       {overlay === 'quick' && (
         <div className="modal-back">

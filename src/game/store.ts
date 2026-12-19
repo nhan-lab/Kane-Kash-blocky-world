@@ -13,7 +13,7 @@ import {
   sanitizeLook,
 } from './catalog';
 
-export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor' | 'piano' | 'laser' | 'color' | 'defense';
+export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor' | 'piano' | 'laser' | 'color' | 'defense' | 'toddler';
 export type Overlay = 'none' | 'quick' | 'locker' | 'results' | 'pause';
 
 export type SaveData = {
@@ -34,6 +34,7 @@ export type SaveData = {
   difficulty: Difficulty;
   controlSpeed: ControlSpeed;
   bestDefense: number;
+  toddlerStars: number;
   muted: boolean;
   welcomed: boolean;
 };
@@ -95,6 +96,7 @@ function freshSave(): SaveData {
     difficulty: 'normal',
     controlSpeed: 'normal',
     bestDefense: 0,
+    toddlerStars: 0,
     muted: false,
     welcomed: false,
   };
@@ -133,6 +135,7 @@ function load(): SaveData {
       difficulty: data.difficulty === 'hard' || data.difficulty === 'turbo' ? data.difficulty : 'normal',
       controlSpeed: data.controlSpeed === 'slow' || data.controlSpeed === 'fast' ? data.controlSpeed : 'normal',
       bestDefense: clampNum(data.bestDefense, 0, 99999),
+      toddlerStars: clampNum(data.toddlerStars, 0, 999999),
       muted: Boolean(data.muted),
       welcomed: Boolean(data.welcomed),
     };
@@ -419,6 +422,13 @@ export function commitDefense(wave: number) {
   save = { ...save, bestDefense: wave };
   persist();
   emit();
+}
+
+export function addToddlerStar() {
+  save = { ...save, toddlerStars: Math.min(999999, save.toddlerStars + 1) };
+  persist();
+  emit();
+  return save.toddlerStars;
 }
 
 export function commitLaser(score: number) {

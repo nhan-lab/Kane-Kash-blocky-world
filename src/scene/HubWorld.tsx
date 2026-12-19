@@ -23,6 +23,7 @@ const PORTALS: { mode: Mode; label: string; color: string; x: number; z: number 
   { mode: 'laser', label: 'LASER', color: '#3DDC97', x: 5.4, z: -5.4 },
   { mode: 'color', label: 'COLOR', color: '#FF7A32', x: -5.4, z: -5.4 },
   { mode: 'defense', label: 'DEFEND', color: '#FFC93C', x: 6.3, z: 4.3 },
+  { mode: 'toddler', label: '123', color: '#FF2D8A', x: 3.4, z: 7.25 },
 ];
 
 const COIN_SPOTS = [
@@ -301,10 +302,18 @@ export function HubWorld() {
       </group>
       {PORTALS.map((p, i) => (
         <group key={p.mode} ref={(el) => { portalRefs.current[i] = el; }} position={[p.x, 0, p.z]}>
+          {p.mode === 'toddler' && ['#FF3B3B', '#FF9F1C', '#FFE14D', '#3DDC97', '#2F6BFF'].map((c, k) => (
+            <mesh key={c} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06 + k * 0.004, 0]}>
+              <ringGeometry args={[1.15 + k * 0.11, 1.26 + k * 0.11, 28]} />
+              <meshBasicMaterial color={c} transparent opacity={0.95} side={THREE.DoubleSide} />
+            </mesh>
+          ))}
+          {p.mode !== 'toddler' && (
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}>
             <ringGeometry args={[1.15, 1.7, 28]} />
             <meshBasicMaterial color={p.color} transparent opacity={0.85} side={THREE.DoubleSide} />
           </mesh>
+          )}
           <mesh position={[-0.9, 1.3, 0]}>
             <boxGeometry args={[0.28, 2.6, 0.28]} />
             <meshStandardMaterial color="#17171F" />
