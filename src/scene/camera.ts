@@ -20,12 +20,12 @@ export function updateFollowCamera(
   const speed = Math.hypot(focus.vx, focus.vz);
   const user = performance.now() < input.userLookingUntil;
   if (auto && !user && speed > 0.85) {
-    cam.yaw = dampAngle(cam.yaw, Math.atan2(focus.vx, focus.vz), TUNE.camFollow, dt);
+    cam.yaw = dampAngle(cam.yaw, Math.atan2(focus.vx, focus.vz), TUNE.camFollow * 0.6, dt);
   }
   const tx = focus.x - Math.sin(cam.yaw) * TUNE.camDist;
   const tz = focus.z - Math.cos(cam.yaw) * TUNE.camDist;
   const ty = focus.y + TUNE.camHeight;
-  const k = cam.ready ? 1 - Math.exp(-5.5 * dt) : 1;
+  const k = cam.ready ? 1 - Math.exp(-4.2 * dt) : 1;
   cam.x += (tx - cam.x) * k;
   cam.y += (ty - cam.y) * k;
   cam.z += (tz - cam.z) * k;

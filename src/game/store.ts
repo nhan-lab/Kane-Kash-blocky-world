@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { Difficulty } from './difficulty';
+import { setControlSpeedValue, type ControlSpeed } from './sensitivity';
 import { clearTouchTarget } from './touch';
 import {
   type Brother,
@@ -31,6 +32,7 @@ export type SaveData = {
   bestColor: number;
   bestPiano: { bounce: number; neon: number; turbo: number };
   difficulty: Difficulty;
+  controlSpeed: ControlSpeed;
   muted: boolean;
   welcomed: boolean;
 };
@@ -90,6 +92,7 @@ function freshSave(): SaveData {
     bestColor: 0,
     bestPiano: { bounce: 0, neon: 0, turbo: 0 },
     difficulty: 'normal',
+    controlSpeed: 'normal',
     muted: false,
     welcomed: false,
   };
@@ -126,6 +129,7 @@ function load(): SaveData {
         turbo: clampNum(bp.turbo, 0, 999999),
       },
       difficulty: data.difficulty === 'hard' || data.difficulty === 'turbo' ? data.difficulty : 'normal',
+      controlSpeed: data.controlSpeed === 'slow' || data.controlSpeed === 'fast' ? data.controlSpeed : 'normal',
       muted: Boolean(data.muted),
       welcomed: Boolean(data.welcomed),
     };
@@ -179,6 +183,7 @@ export function freshRuntime(): Runtime {
 }
 
 let save = load();
+setControlSpeedValue(save.controlSpeed);
 let welcomeToast = '';
 if (!save.welcomed) {
   save = { ...save, welcomed: true, coins: save.coins + 20 };
@@ -376,6 +381,18 @@ export function coinMultiplier() {
 export function awardCoins(n: number) {
   if (!Number.isFinite(n) || n <= 0) return;
   addCoins(Math.max(1, Math.round(n * coinMultiplier())));
+}
+
+export function getControlSpeed(): ControlSpeed {
+  return save.controlSpeed;
+}
+
+export function setControlSpeed(next: ControlSpeed) {
+  if (save.controlSpeed === next) return;
+  save = { ...save, controlSpeed: next };
+  setControlSpeedValue(next);
+  persist();
+  emit();
 }
 
 export function setDifficulty(next: Difficulty) {

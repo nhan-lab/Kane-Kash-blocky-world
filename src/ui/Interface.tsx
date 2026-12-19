@@ -15,6 +15,7 @@ import { setMuted, sfx, unlockAudio } from '../game/audio';
 import { attachInput, clearHold, input } from '../game/input';
 import { onTouchDown, onTouchMove, onTouchUp, projectToScreen, touch } from '../game/touch';
 import { DIFFICULTIES } from '../game/difficulty';
+import { CONTROL_SPEEDS } from '../game/sensitivity';
 import { PianoTiles } from './PianoTiles';
 import {
   equipHat,
@@ -24,6 +25,7 @@ import {
   queueUpgrade,
   replay,
   setDifficulty,
+  setControlSpeed,
   setActive,
   setLockerWho,
   setLook,
@@ -237,7 +239,7 @@ export function Interface() {
         <div className="modal-back">
           <section className="sheet quick sheet">
             <header>
-              <h2>Quick Play</h2>
+              <h2>Games</h2>
               <button className="icon-btn" onClick={() => tap(() => setOverlay('none'))} aria-label="Close">✕</button>
             </header>
             <div className="difficulty" data-testid="difficulty">
@@ -247,6 +249,17 @@ export function Interface() {
                   <button key={d.id} className={save.difficulty === d.id ? 'diff on' : 'diff'} data-testid={'diff-' + d.id} onClick={() => tap(() => setDifficulty(d.id))}>
                     <b>{d.name}</b>
                     <small>{d.reward}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="difficulty" data-testid="control-speed">
+              <span>Control Speed</span>
+              <div className="diff-row">
+                {CONTROL_SPEEDS.map((c) => (
+                  <button key={c.id} className={save.controlSpeed === c.id ? 'diff on' : 'diff'} data-testid={'speed-' + c.id} onClick={() => tap(() => setControlSpeed(c.id))}>
+                    <b>{c.name}</b>
+                    <small>{c.hint}</small>
                   </button>
                 ))}
               </div>

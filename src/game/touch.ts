@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { input } from './input';
 import { getMode, getOverlay } from './store';
+import { sensTune } from './sensitivity';
+import { worldWish } from './physics';
 
 /** Shared state for direct on-screen touch / pointer movement. */
 export const touch = {
@@ -22,6 +24,12 @@ export const touch = {
   ringSeq: 0,
   ringUntil: 0,
   dragRing: false,
+  // drag steering is a floating stick: direction/strength come from finger travel away from where the drag began
+  anchorX: 0,
+  anchorY: 0,
+  smoothX: 0,
+  smoothZ: 0,
+  lastWishAt: 0,
 };
 
 const ray = new THREE.Raycaster();
@@ -120,15 +128,20 @@ export function onTouchMove(e: PointerEvent) {
   touch.curY = e.clientY;
   const dx = e.clientX - touch.downX;
   const dy = e.clientY - touch.downY;
-  if (!touch.dragging && dx * dx + dy * dy > 12 * 12) touch.dragging = true;
+  // a deliberate drag is needed before steering starts, so a slightly wobbly tap stays a tap
+  if (!touch.dragging && dx * dx + dy * dy > 18 * 18) {
+    touch.dragging = true;
+    touch.anchorX = touch.downX;
+    touch.anchorY = touch.downY;
+  }
   if (touch.dragging) {
-    // desktop: small drags still rotate? no — drag steers. Keep camera look only for mouse right button.
+    touch.targetActive = true;
+    touch.dragRing = true;
+    // show the ring under the finger
     const g = screenToGround(e.clientX, e.clientY);
     if (g) {
-      touch.targetActive = true;
       touch.targetX = g.x;
       touch.targetZ = g.z;
-      touch.dragRing = true;
     }
   }
 }
@@ -155,27 +168,76 @@ export function onTouchUp(e: PointerEvent) {
   touch.ringUntil = performance.now() + 1400;
 }
 
-/** Called by worlds: returns a world-space wish toward the touch target, if any. */
+function cameraYaw() {
+  const cam = touch.camera;
+  if (!cam) return 0;
+  const d = new THREE.Vector3();
+  cam.getWorldDirection(d);
+  return Math.atan2(d.x, d.z);
+}
+
+/** Called by worlds: returns a world-space wish from drag steering or a tapped spot, if any. */
 export function touchWish(body: { x: number; z: number }): { wishX: number; wishZ: number; moving: boolean } | null {
-  if (!touch.targetActive) return null;
+  if (!touch.targetActive) {
+    touch.smoothX = 0;
+    touch.smoothZ = 0;
+    return null;
+  }
   if (getOverlay() !== 'none') {
     clearTouchTarget();
+    touch.smoothX = 0;
+    touch.smoothZ = 0;
     return null;
   }
-  const dx = touch.targetX - body.x;
-  const dz = touch.targetZ - body.z;
-  const d = Math.hypot(dx, dz);
-  if (touch.dragging) {
-    if (d < 0.35) return { wishX: 0, wishZ: 0, moving: false };
-    const k = Math.min(1, d / 1.2);
-    return { wishX: (dx / d) * k, wishZ: (dz / d) * k, moving: true };
+  const tune = sensTune();
+  const now = performance.now();
+  const dt = Math.min(0.05, Math.max(0.001, (now - (touch.lastWishAt || now - 16)) / 1000));
+  touch.lastWishAt = now;
+  const k = 1 - Math.exp(-tune.ease * dt);
+
+  let wantX = 0;
+  let wantZ = 0;
+  let arrived = false;
+
+  if (touch.dragging && touch.down) {
+    const sx = touch.curX - touch.anchorX;
+    const sy = touch.curY - touch.anchorY;
+    const len = Math.hypot(sx, sy);
+    if (len > tune.deadzone) {
+      const span = Math.max(1, tune.fullDist - tune.deadzone);
+      const mag = Math.min(1, (len - tune.deadzone) / span) * tune.dragSpeed;
+      const w = worldWish(sx / len, -sy / len, cameraYaw());
+      wantX = w.x * mag;
+      wantZ = w.z * mag;
+    } else {
+      // inside the deadzone: let the anchor drift with the finger so steering stays centred
+      touch.anchorX += (touch.curX - touch.anchorX) * 0.05;
+      touch.anchorY += (touch.curY - touch.anchorY) * 0.05;
+    }
+  } else {
+    const dx = touch.targetX - body.x;
+    const dz = touch.targetZ - body.z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.45) {
+      arrived = true;
+    } else {
+      // ease off when getting close so the character stops on the spot instead of overshooting
+      const mag = Math.min(1, d / 2.2) * tune.tapSpeed;
+      wantX = (dx / d) * Math.max(mag, 0.12 * tune.tapSpeed);
+      wantZ = (dz / d) * Math.max(mag, 0.12 * tune.tapSpeed);
+    }
   }
-  if (d < 0.4) {
+
+  touch.smoothX += (wantX - touch.smoothX) * k;
+  touch.smoothZ += (wantZ - touch.smoothZ) * k;
+
+  if (arrived) {
     touch.targetActive = false;
-    return null;
+    const out = { wishX: touch.smoothX, wishZ: touch.smoothZ, moving: Math.hypot(touch.smoothX, touch.smoothZ) > 0.05 };
+    return out;
   }
-  const k = Math.min(1, Math.max(0.45, d / 1.0));
-  return { wishX: (dx / d) * k, wishZ: (dz / d) * k, moving: true };
+  const m = Math.hypot(touch.smoothX, touch.smoothZ);
+  return { wishX: touch.smoothX, wishZ: touch.smoothZ, moving: m > 0.04 };
 }
 
 export function keyboardMoving() {
