@@ -27,6 +27,7 @@ const PORTALS: { mode: Mode; label: string; color: string; x: number; z: number 
   { mode: 'toddler', label: '123', color: '#FF2D8A', x: 3.4, z: 7.25 },
   { mode: 'animals', label: 'ANIMALS', color: '#2FA84F', x: 8.03, z: -3.08 },
   { mode: 'diner', label: 'DINER', color: '#FF6A2B', x: -8.59, z: 3.3 },
+  { mode: 'build', label: 'BUILD', color: '#19C6D8', x: -3.22, z: -7.97 },
 ];
 
 const COIN_SPOTS = [

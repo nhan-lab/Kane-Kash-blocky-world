@@ -23,6 +23,7 @@ import { TowerDefense } from './TowerDefense';
 import { ColorsAnd123 } from './ColorsAnd123';
 import { AnimalsGame } from './AnimalsGame';
 import { BlockyDiner } from './BlockyDiner';
+import { BuildToSurvive } from './BuildToSurvive';
 import {
   equipHat,
   equipTrail,
@@ -63,6 +64,7 @@ const GAMES = [
   { mode: 'toddler' as const, name: '123', hint: 'Colors & 123', color: '#FF6BC1' },
   { mode: 'animals' as const, name: 'Animals', hint: 'Toddler', color: '#2FA84F' },
   { mode: 'diner' as const, name: 'Diner', hint: 'Restaurant', color: '#FF6A2B' },
+  { mode: 'build' as const, name: 'Build', hint: 'Survive', color: '#19C6D8' },
   { mode: 'hub' as const, name: 'Hub', hint: 'Plaza', color: '#FF2D8A' },
 ];
 
@@ -128,13 +130,13 @@ export function Interface() {
       <div
         className="look-layer"
         data-testid="lookpad"
-        onPointerDown={(e) => { if (mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner') onTouchDown(e.nativeEvent); }}
+        onPointerDown={(e) => { if (mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build') onTouchDown(e.nativeEvent); }}
         onPointerMove={(e) => onTouchMove(e.nativeEvent)}
         onPointerUp={(e) => onTouchUp(e.nativeEvent)}
         onPointerCancel={(e) => onTouchUp(e.nativeEvent)}
         onContextMenu={(e) => e.preventDefault()}
       />
-      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && <DynamicStick />}
+      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && <DynamicStick />}
       <div className={`vignette ${runtime.isNight ? 'on' : ''}`} />
       <div className={`flash-ring ${runtime.flash}`} />
       <div data-testid="mode" data-mode={mode} data-overlay={overlay} className="mode-probe" />
@@ -200,6 +202,7 @@ export function Interface() {
               <span>⭐ 123: {save.toddlerStars}</span>
               <span>🐾 Animals: {save.animalStars}</span>
               <span>🍔 Diner Day {save.bestDiner}</span>
+              <span>🔨 Build W{save.bestBuild}</span>
             </div>
             <p className="hint-keys">Left thumb move · Right side look · WASD + drag camera · Space jump · E bonk</p>
           </section>
@@ -269,12 +272,13 @@ export function Interface() {
         </div>
       )}
 
-      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && <TouchControls label={actionLabel(mode)} />}
+      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && <TouchControls label={actionLabel(mode)} />}
       {mode === 'piano' && <PianoTiles key="piano" />}
       {mode === 'defense' && <TowerDefense key="defense" />}
       {mode === 'toddler' && <ColorsAnd123 key="toddler" />}
       {mode === 'animals' && <AnimalsGame key="animals" />}
       {mode === 'diner' && <BlockyDiner key="diner" />}
+      {mode === 'build' && <BuildToSurvive key="build" />}
 
       {overlay === 'quick' && (
         <div className="modal-back">

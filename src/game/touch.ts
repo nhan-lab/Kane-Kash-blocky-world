@@ -42,7 +42,7 @@ let pinchDist = 0;
 
 export function is3DPlayMode() {
   const m = getMode();
-  return m !== 'start' && m !== 'piano' && m !== 'defense' && m !== 'toddler' && m !== 'animals' && m !== 'diner';
+  return m !== 'start' && m !== 'piano' && m !== 'defense' && m !== 'toddler' && m !== 'animals' && m !== 'diner' && m !== 'build';
 }
 
 function controlsLive() {
@@ -162,7 +162,7 @@ function ensureListeners() {
     (e) => {
       if (!controlsLive()) return;
       const target = e.target as HTMLElement | null;
-      if (target && target.closest('.sheet, .piano, .td, .tod, .din')) return;
+      if (target && target.closest('.sheet, .piano, .td, .tod, .din, .bts')) return;
       camControl.zoom = clampZoom(camControl.zoom * (e.deltaY > 0 ? 1.08 : 1 / 1.08));
       e.preventDefault();
     },
