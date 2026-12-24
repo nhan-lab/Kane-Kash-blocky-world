@@ -1305,3 +1305,83 @@ html.touch-ui .app.mode-start .toast {
   .lc-top { gap: 6px; }
   .lc-stars { font-size: 20px; padding: 6px 10px; }
 }
+
+/* ---------- Sum Storm (Kane's math arcade) ---------- */
+.app.mode-math .hud { z-index: 7; }
+.app.mode-math .hud .objective, .app.mode-math .bro-float, .app.mode-math .toast { display: none; }
+.btn.storm-btn { background: linear-gradient(100deg, #2F6BFF, #17171F 55%, #FF2D8A); color: #fff; flex-wrap: wrap; }
+.storm {
+  position: absolute; inset: 0; z-index: 6; display: grid; gap: 6px;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas: 'top' 'field' 'ask' 'answers' 'powers';
+  padding: calc(64px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+  background: #101018; color: var(--ink); user-select: none; -webkit-user-select: none;
+}
+.storm button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; font-family: inherit; color: var(--ink); cursor: pointer; }
+.storm-top { grid-area: top; display: flex; justify-content: center; gap: 6px; }
+.storm-stat { background: #fff; border: 3px solid var(--ink); border-radius: 999px; padding: 2px 10px; font-weight: 800; font-size: clamp(13px, 2.2vw, 20px); white-space: nowrap; }
+.storm-stat.hot { background: var(--gold, #FFC93C); }
+.storm-field { grid-area: field; position: relative; min-height: 0; width: 100%; max-width: 900px; justify-self: center; border: 3px solid #FF2D8A; border-radius: 14px; overflow: hidden; }
+.storm-field canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.storm-msg { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); max-width: 94%; width: max-content; text-align: center; padding: 8px 16px; background: #fff; border: 4px solid var(--ink); border-radius: 14px; font-weight: 900; font-size: clamp(17px, 3.4vw, 30px); pointer-events: none; }
+.storm-msg.good { background: #B8FFD9; }
+.storm-msg.bad { background: #FFD0E6; }
+.storm-msg.info { background: #CFE0FF; }
+.storm-ask { grid-area: ask; display: flex; align-items: baseline; justify-content: center; gap: 12px; color: #fff; white-space: nowrap; }
+.storm-ask b { font-size: clamp(24px, 4.5vh, 40px); }
+.storm-ask span { font-size: 14px; color: #8FB4FF; font-weight: 700; }
+.storm-answers { grid-area: answers; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 900px; justify-self: center; }
+.storm-answers.three { grid-template-columns: repeat(3, 1fr); }
+.storm-answers button { min-height: clamp(58px, 11vh, 110px); font-size: clamp(28px, 5vh, 48px); font-weight: 900; background: #fff; border: 4px solid #2F6BFF; border-radius: 16px; box-shadow: 0 5px 0 #FF2D8A; }
+.storm-answers button:active { transform: translateY(4px); box-shadow: 0 1px 0 #FF2D8A; }
+.storm-answers button:disabled { opacity: 0.55; }
+.storm-powers { grid-area: powers; display: flex; justify-content: center; gap: 8px; margin-top: 4px; }
+.storm-powers button { min-height: 48px; padding: 4px 14px; font-weight: 800; font-size: clamp(13px, 2.2vw, 18px); background: #FFC93C; border: 3px solid #fff; border-radius: 12px; }
+.storm-powers button i { font-style: normal; background: var(--ink); color: #fff; border-radius: 999px; padding: 0 7px; margin-left: 2px; }
+.storm-powers button.on { background: #19E6FF; }
+.storm-powers button:disabled { opacity: 0.45; }
+.storm-menu, .storm-over { display: flex; overflow-y: auto; touch-action: pan-y; }
+.storm-over { position: absolute; inset: 0; z-index: 2; background: rgba(16, 16, 24, 0.86); padding: calc(64px + env(safe-area-inset-top)) 10px 10px; }
+.storm-card { margin: auto; width: min(560px, 100%); background: #F7F8FF; border: 5px solid #2F6BFF; box-shadow: 0 7px 0 #FF2D8A; border-radius: 20px; padding: 14px; text-align: center; display: flex; flex-direction: column; gap: 8px; color: var(--ink); }
+.storm-card h2, .storm-card p { margin: 0; }
+.storm-card h2 { font-size: clamp(28px, 7vw, 40px); line-height: 1; color: var(--blue); text-shadow: 2px 2px 0 #FFD0E6; }
+.storm-actions { display: flex; flex-direction: column; gap: 8px; }
+.storm-kicker { font-weight: 900; color: #FF2D8A; }
+.storm-levels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.storm-level { min-height: 62px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; }
+.storm-level:last-child { grid-column: 1 / -1; }
+.storm-level b { font-size: 19px; }
+.storm-level.on { background: #CFE0FF; box-shadow: 0 4px 0 #FF2D8A; }
+.storm-small { font-size: 13px; font-weight: 700; }
+.storm-score { font-size: 48px; font-weight: 900; color: #2F6BFF; }
+.storm-facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.storm-facts span { display: flex; flex-direction: column; font-size: 12px; font-weight: 700; background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 6px 2px; }
+.storm-facts b { font-size: 24px; }
+@media (orientation: portrait) and (max-width: 600px) {
+  .storm-answers, .storm-answers.three { grid-template-columns: 1fr 1fr; }
+  .storm-answers.three button:last-child { grid-column: 1 / -1; }
+  .storm-answers button { min-height: clamp(58px, 9vh, 84px); }
+  .storm-ask { flex-direction: column; align-items: center; gap: 0; }
+  .storm-ask b { font-size: clamp(24px, 8vw, 36px); }
+}
+/* phone on its side: field on the left, sum and answers on the right */
+@media (orientation: landscape) and (max-height: 500px) {
+  .storm { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: 'field top' 'field ask' 'field answers' 'field powers'; padding-top: calc(58px + env(safe-area-inset-top)); }
+  .storm-answers, .storm-answers.three { grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; min-height: 0; }
+  .storm-answers.three button:last-child { grid-column: 1 / -1; }
+  .storm-answers button { min-height: 44px; font-size: 28px; }
+  .storm-stat { padding: 1px 6px; font-size: 12px; border-width: 2px; }
+  .storm-ask { flex-direction: column; align-items: center; gap: 0; }
+  .storm-ask b { font-size: 24px; }
+  .storm-powers button { min-height: 44px; padding: 2px 6px; font-size: 12px; }
+  .storm-over { padding-top: 58px; }
+  .storm-card { padding: 8px 12px; gap: 5px; }
+  .storm-card h2 { font-size: 24px; }
+  .storm-score { font-size: 30px; line-height: 1; }
+  .storm-facts b { font-size: 18px; }
+  .storm-actions { flex-direction: row; }
+  .storm-actions .btn { flex: 1; margin: 0; min-height: 48px; font-size: 16px; }
+  .storm-level { min-height: 50px; }
+  .storm-levels { grid-template-columns: repeat(3, 1fr); }
+  .storm-level:last-child { grid-column: auto; }
+}

@@ -101,6 +101,14 @@ function stopMusic() {
 }
 
 export const sfx = {
+  zap() {
+    beep(1400, 0.12, 'sawtooth', 0.035, 260);
+    beep(700, 0.08, 'square', 0.03, 1500);
+  },
+  boom() {
+    noise(0.28, 0.14, 700);
+    beep(130, 0.24, 'triangle', 0.07, 45);
+  },
   jump() {
     beep(300, 0.12, 'sine', 0.07, 620);
   },

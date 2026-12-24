@@ -31,6 +31,7 @@ const PORTALS: { mode: Mode; label: string; color: string; x: number; z: number 
   { mode: 'learn', label: 'LEARN', color: '#FF2D8A', x: -3.2, z: 7.7 },
   { mode: 'trips', label: 'TRIPS', color: '#2F6BFF', x: 3.29, z: -7.95 },
   { mode: 'pups', label: 'PUPS', color: '#FF9CCF', x: -7.95, z: -3.29 },
+  { mode: 'math', label: 'MATH', color: '#19E6FF', x: 8.22, z: 2.52 },
 ];
 
 const COIN_SPOTS = [

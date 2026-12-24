@@ -11,6 +11,7 @@ const TRAIL: Record<Exclude<TrailId, 'none'>, string[]> = {
   bubbles: ['#7EB0FF', '#3DDC97'],
   stars: ['#FFC93C', '#F7F8FF', '#FF2D8A'],
   rainbow: ['#FF2D8A', '#FFC93C', '#3DDC97', '#2F6BFF', '#C56BFF'],
+  bolt: ['#19E6FF', '#FFE14D', '#FF2D8A'],
 };
 
 type Bit = { mesh: THREE.Mesh; life: number; max: number };
@@ -37,6 +38,7 @@ export function Character({ anim }: { anim: MutableRefObject<AnimState> }) {
   const hatKitty = useRef<THREE.Group>(null);
   const hatFire = useRef<THREE.Group>(null);
   const hatPup = useRef<THREE.Group>(null);
+  const hatZap = useRef<THREE.Group>(null);
   const outfitArcade = useRef<THREE.Group>(null);
   const outfitExplorer = useRef<THREE.Group>(null);
   const outfitNinja = useRef<THREE.Group>(null);
@@ -135,6 +137,7 @@ export function Character({ anim }: { anim: MutableRefObject<AnimState> }) {
     show(hatKitty.current, look.hat === 'kitty');
     show(hatFire.current, look.hat === 'firehat');
     show(hatPup.current, look.hat === 'pupears');
+    show(hatZap.current, look.hat === 'zapvisor');
     show(outfitArcade.current, look.outfit === 'arcade');
     show(outfitExplorer.current, look.outfit === 'explorer');
     show(outfitNinja.current, look.outfit === 'ninja');
@@ -393,6 +396,16 @@ export function Character({ anim }: { anim: MutableRefObject<AnimState> }) {
           <mesh position={[0, 0.38, 0.27]}>
             <boxGeometry args={[0.18, 0.18, 0.04]} />
             <meshStandardMaterial color="#FFC93C" />
+          </mesh>
+        </group>
+        <group ref={hatZap}>
+          <mesh position={[0, 0.02, 0.29]}>
+            <boxGeometry args={[0.62, 0.16, 0.06]} />
+            <meshStandardMaterial color="#19E6FF" emissive="#19E6FF" emissiveIntensity={0.7} />
+          </mesh>
+          <mesh position={[0, 0.29, 0]}>
+            <boxGeometry args={[0.6, 0.1, 0.6]} />
+            <meshStandardMaterial color="#FF2D8A" emissive="#FF2D8A" emissiveIntensity={0.3} />
           </mesh>
         </group>
         <group ref={hatPup}>

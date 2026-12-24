@@ -18,8 +18,8 @@ export const PAL = {
 
 export type Brother = 'kane' | 'kash';
 export type OutfitId = 'arcade' | 'explorer' | 'ninja' | 'astronaut' | 'knight' | 'hero';
-export type HatId = 'none' | 'cap' | 'headphones' | 'shades' | 'dino' | 'crown' | 'wizard' | 'party' | 'kitty' | 'firehat' | 'pupears';
-export type TrailId = 'none' | 'spark' | 'bubbles' | 'stars' | 'rainbow';
+export type HatId = 'none' | 'cap' | 'headphones' | 'shades' | 'dino' | 'crown' | 'wizard' | 'party' | 'kitty' | 'firehat' | 'pupears' | 'zapvisor';
+export type TrailId = 'none' | 'spark' | 'bubbles' | 'stars' | 'rainbow' | 'bolt';
 export type PetId = 'none' | 'puppy' | 'kitty' | 'duck' | 'bunny' | 'panda' | 'fox' | 'dino' | 'dragon';
 
 export type Look = {
@@ -42,7 +42,7 @@ export const OUTFITS: { id: OutfitId; name: string }[] = [
   { id: 'hero', name: 'Super Hero' },
 ];
 
-export const HATS: { id: HatId; name: string; price: number; stars?: number }[] = [
+export const HATS: { id: HatId; name: string; price: number; stars?: number; math?: string }[] = [
   { id: 'none', name: 'No Hat', price: 0 },
   { id: 'cap', name: 'Baseball Cap', price: 0 },
   { id: 'headphones', name: 'Headphones', price: 12 },
@@ -54,14 +54,16 @@ export const HATS: { id: HatId; name: string; price: number; stars?: number }[] 
   { id: 'kitty', name: 'Kitty Ears', price: 1, stars: 25 },
   { id: 'firehat', name: 'Firefighter Helmet', price: 1, stars: 35 },
   { id: 'pupears', name: 'Puppy Ears', price: 1, stars: 50 },
+  { id: 'zapvisor', name: 'Zap Visor', price: 1, math: 'Solve 50 sums' },
 ];
 
-export const TRAILS: { id: TrailId; name: string; price: number }[] = [
+export const TRAILS: { id: TrailId; name: string; price: number; math?: string }[] = [
   { id: 'none', name: 'No Trail', price: 0 },
   { id: 'spark', name: 'Spark', price: 18 },
   { id: 'bubbles', name: 'Bubbles', price: 30 },
   { id: 'stars', name: 'Stars', price: 48 },
   { id: 'rainbow', name: 'Rainbow', price: 90 },
+  { id: 'bolt', name: 'Lightning', price: 1, math: '2000 in Sum Storm' },
 ];
 
 export const PETS: { id: PetId; name: string; emoji: string; price: number }[] = [
@@ -118,6 +120,12 @@ export const DEFAULT_LOOKS: Record<Brother, Look> = {
     pet: 'puppy',
   },
 };
+
+// Sum Storm rewards: earned by playing, never bought.
+export const MATH_HAT: HatId = 'zapvisor';
+export const MATH_HAT_CORRECT = 50;
+export const MATH_TRAIL: TrailId = 'bolt';
+export const MATH_TRAIL_SCORE = 2000;
 
 export const HAT_PRICE: Record<HatId, number> = Object.fromEntries(HATS.map((h) => [h.id, h.price])) as Record<HatId, number>;
 export const TRAIL_PRICE: Record<TrailId, number> = Object.fromEntries(TRAILS.map((h) => [h.id, h.price])) as Record<TrailId, number>;

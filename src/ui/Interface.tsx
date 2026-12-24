@@ -25,6 +25,7 @@ import { AnimalsGame } from './AnimalsGame';
 import { BlockyDiner } from './BlockyDiner';
 import { BuildToSurvive } from './BuildToSurvive';
 import { LearningCorner } from './LearningCorner';
+import { SumStorm } from './SumStorm';
 import {
   equipHat,
   equipTrail,
@@ -46,6 +47,7 @@ import {
   useMode,
   useOverlay,
   useResults,
+  useRun,
   useRuntime,
   useSave,
   useToast,
@@ -66,6 +68,7 @@ const GAMES = [
   { mode: 'animals' as const, name: 'Animals', hint: 'Toddler', color: '#2FA84F' },
   { mode: 'diner' as const, name: 'Diner', hint: 'Restaurant', color: '#FF6A2B' },
   { mode: 'build' as const, name: 'Build', hint: 'Survive', color: '#19C6D8' },
+  { mode: 'math' as const, name: 'Math', hint: 'Sum Storm', color: '#2F6BFF' },
   { mode: 'hub' as const, name: 'Hub', hint: 'Plaza', color: '#FF2D8A' },
 ];
 
@@ -73,6 +76,7 @@ export function Interface() {
   const mode = useMode();
   const overlay = useOverlay();
   const save = useSave();
+  const run = useRun();
   const runtime = useRuntime();
   const toast = useToast();
   const [toastOn, setToastOn] = useState(toast.text);
@@ -91,7 +95,7 @@ export function Interface() {
     window.addEventListener('resize', applyTouch);
     const move = (e: TouchEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target?.closest('.sheet, .start-card')) return;
+      if (target?.closest('.sheet, .start-card, .storm-scroll')) return;
       e.preventDefault();
     };
     document.addEventListener('touchmove', move, { passive: false });
@@ -131,13 +135,13 @@ export function Interface() {
       <div
         className="look-layer"
         data-testid="lookpad"
-        onPointerDown={(e) => { if (mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn' && mode !== 'trips' && mode !== 'pups') onTouchDown(e.nativeEvent); }}
+        onPointerDown={(e) => { if (mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn' && mode !== 'trips' && mode !== 'pups' && mode !== 'math') onTouchDown(e.nativeEvent); }}
         onPointerMove={(e) => onTouchMove(e.nativeEvent)}
         onPointerUp={(e) => onTouchUp(e.nativeEvent)}
         onPointerCancel={(e) => onTouchUp(e.nativeEvent)}
         onContextMenu={(e) => e.preventDefault()}
       />
-      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn' && mode !== 'trips' && mode !== 'pups' && <DynamicStick />}
+      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn' && mode !== 'trips' && mode !== 'pups' && mode !== 'math' && <DynamicStick />}
       <div className={`vignette ${runtime.isNight ? 'on' : ''}`} />
       <div className={`flash-ring ${runtime.flash}`} />
       <div data-testid="mode" data-mode={mode} data-overlay={overlay} className="mode-probe" />
@@ -161,6 +165,10 @@ export function Interface() {
             <button className="btn xl learn-btn" onClick={() => tap(() => setMode('learn'))} data-testid="play-learn">
               <span className="toddler-btn-icons" aria-hidden="true">🧸 🔤 🔺</span>
               <span>Kash's Learning Corner</span>
+            </button>
+            <button className="btn xl storm-btn" onClick={() => tap(() => setMode('math'))} data-testid="play-math">
+              <span className="toddler-btn-icons" aria-hidden="true">⚡ ➕ ➖</span>
+              <span>Kane's Sum Storm</span>
             </button>
             <div className="bro-pick">
               <button className={save.active === 'kane' ? 'pick on' : 'pick'} onClick={() => tap(() => setActive('kane'))} data-testid="pick-kane">
@@ -209,6 +217,7 @@ export function Interface() {
               <span>🍔 Diner Day {save.bestDiner}</span>
               <span>🔨 Build W{save.bestBuild}</span>
               <span>🧸 Learn: {save.learnStars}</span>
+              <span>⚡ Sum Storm {save.mathBest}</span>
             </div>
             <p className="hint-keys">Left thumb move · Right side look · WASD + drag camera · Space jump · E bonk</p>
           </section>
@@ -278,13 +287,14 @@ export function Interface() {
         </div>
       )}
 
-      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn' && mode !== 'trips' && mode !== 'pups' && <TouchControls label={actionLabel(mode)} />}
+      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn' && mode !== 'trips' && mode !== 'pups' && mode !== 'math' && <TouchControls label={actionLabel(mode)} />}
       {mode === 'piano' && <PianoTiles key="piano" />}
       {mode === 'defense' && <TowerDefense key="defense" />}
       {mode === 'toddler' && <ColorsAnd123 key="toddler" />}
       {mode === 'animals' && <AnimalsGame key="animals" />}
       {mode === 'diner' && <BlockyDiner key="diner" />}
       {mode === 'build' && <BuildToSurvive key="build" />}
+      {mode === 'math' && <SumStorm key={`math-${run}`} />}
       {mode === 'learn' && <LearningCorner key="learn" />}
       {mode === 'trips' && <LearningCorner key="trips" start="trips" />}
       {mode === 'pups' && <LearningCorner key="pups" start="pups" />}
@@ -540,7 +550,7 @@ function Locker() {
             return (
               <button key={h.id} className={look.hat === h.id ? 'choice on' : 'choice'} onClick={() => buyHat(h.id)}>
                 {h.name}
-                <small>{h.price === 0 ? 'Free' : owned ? 'Yours' : h.stars ? `⭐ ${h.stars} learning stars` : `${h.price} coins`}</small>
+                <small>{h.price === 0 ? 'Free' : owned ? 'Yours' : h.math ? `⚡ ${h.math}` : h.stars ? `⭐ ${h.stars} learning stars` : `${h.price} coins`}</small>
               </button>
             );
           })}
@@ -552,7 +562,7 @@ function Locker() {
             return (
               <button key={h.id} className={look.trail === h.id ? 'choice on' : 'choice'} onClick={() => buyTrail(h.id)}>
                 {h.name}
-                <small>{h.price === 0 ? 'Free' : owned ? 'Yours' : `${h.price} coins`}</small>
+                <small>{h.price === 0 ? 'Free' : owned ? 'Yours' : h.math ? `⚡ ${h.math}` : `${h.price} coins`}</small>
               </button>
             );
           })}

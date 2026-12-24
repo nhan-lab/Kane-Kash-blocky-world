@@ -13,10 +13,14 @@ import {
   HATS,
   TRAIL_PRICE,
   PET_PRICE,
+  MATH_HAT,
+  MATH_HAT_CORRECT,
+  MATH_TRAIL,
+  MATH_TRAIL_SCORE,
   sanitizeLook,
 } from './catalog';
 
-export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor' | 'piano' | 'laser' | 'color' | 'defense' | 'toddler' | 'animals' | 'diner' | 'build' | 'learn' | 'trips' | 'pups';
+export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor' | 'piano' | 'laser' | 'color' | 'defense' | 'toddler' | 'animals' | 'diner' | 'build' | 'learn' | 'trips' | 'pups' | 'math';
 export type Overlay = 'none' | 'quick' | 'locker' | 'results' | 'pause';
 
 export type SaveData = {
@@ -43,6 +47,9 @@ export type SaveData = {
   learnStars: number;
   bestDiner: number;
   bestBuild: number;
+  mathBest: number;
+  mathStreak: number;
+  mathCorrect: number;
   muted: boolean;
   welcomed: boolean;
 };
@@ -110,6 +117,9 @@ function freshSave(): SaveData {
     learnStars: 0,
     bestDiner: 0,
     bestBuild: 0,
+    mathBest: 0,
+    mathStreak: 0,
+    mathCorrect: 0,
     muted: false,
     welcomed: false,
   };
@@ -153,6 +163,9 @@ function load(): SaveData {
       animalStars: clampNum(data.animalStars, 0, 999999),
       learnStars: clampNum(data.learnStars, 0, 999999),
       bestDiner: clampNum(data.bestDiner, 0, 9999),
+      mathBest: clampNum(data.mathBest, 0, 9999999),
+      mathStreak: clampNum(data.mathStreak, 0, 99999),
+      mathCorrect: clampNum(data.mathCorrect, 0, 9999999),
       bestBuild: clampNum(data.bestBuild, 0, 9999),
       muted: Boolean(data.muted),
       welcomed: Boolean(data.welcomed),
@@ -338,8 +351,8 @@ export function addCoins(n: number) {
 export function equipHat(who: Brother, id: HatId): 'equipped' | 'bought' | 'need' {
   const price = HAT_PRICE[id] ?? 0;
   const owned = price === 0 || save.hats.includes(id);
-  // Star hats are only earned in the Learning Corner, never bought.
-  if (!owned && (HATS.some((h) => h.id === id && h.stars) || save.coins < price)) return 'need';
+  // Star hats and math hats are only earned by playing, never bought.
+  if (!owned && (HATS.some((h) => h.id === id && (h.stars || h.math)) || save.coins < price)) return 'need';
   save = {
     ...save,
     coins: owned ? save.coins : save.coins - price,
@@ -354,7 +367,7 @@ export function equipHat(who: Brother, id: HatId): 'equipped' | 'bought' | 'need
 export function equipTrail(who: Brother, id: TrailId): 'equipped' | 'bought' | 'need' {
   const price = TRAIL_PRICE[id] ?? 0;
   const owned = price === 0 || save.trails.includes(id);
-  if (!owned && save.coins < price) return 'need';
+  if (!owned && (id === MATH_TRAIL || save.coins < price)) return 'need';
   save = {
     ...save,
     coins: owned ? save.coins : save.coins - price,
@@ -470,6 +483,29 @@ export function commitBuild(wave: number) {
   save = { ...save, bestBuild: Math.min(9999, wave) };
   persist();
   emit();
+}
+
+/** Sum Storm progress: saves bests and unlocks Kane's math rewards (worn right away). */
+export function recordMath(correct: number, score: number, streak: number) {
+  const newBest = score > save.mathBest && score > 0;
+  const mathCorrect = save.mathCorrect + correct;
+  const hat = mathCorrect >= MATH_HAT_CORRECT && !save.hats.includes(MATH_HAT);
+  const trail = score >= MATH_TRAIL_SCORE && !save.trails.includes(MATH_TRAIL);
+  save = {
+    ...save,
+    mathCorrect,
+    mathBest: Math.max(save.mathBest, score),
+    mathStreak: Math.max(save.mathStreak, streak),
+    hats: hat ? [...save.hats, MATH_HAT] : save.hats,
+    trails: trail ? [...save.trails, MATH_TRAIL] : save.trails,
+    looks:
+      hat || trail
+        ? { ...save.looks, kane: { ...save.looks.kane, ...(hat ? { hat: MATH_HAT } : {}), ...(trail ? { trail: MATH_TRAIL } : {}) } }
+        : save.looks,
+  };
+  persist();
+  emit();
+  return { newBest, unlocked: [...(hat ? ['Zap Visor'] : []), ...(trail ? ['Lightning Trail'] : [])] };
 }
 
 export function commitDefense(wave: number) {
