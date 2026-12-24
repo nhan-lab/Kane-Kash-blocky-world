@@ -1,13 +1,34 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { holdMusic, isMuted, sfx, unlockAudio } from '../game/audio';
+import { holdMusic, sfx, unlockAudio } from '../game/audio';
 import { HATS } from '../game/catalog';
 import { addLearnStar, setMode, toggleMute, useSave } from '../game/store';
 import { CssBuddy } from './CssBuddy';
+import { FieldTrip, STOPS } from './FieldTrips';
+import { BalloonBop, FreezeDance, HideSeek, PretendShop } from './PuppyPals';
+import { fresh, hush, pick, shuffle, speak, useShake, WORDS, type Api, type GameId } from './toddler';
 import { IconHome, IconMute } from './icons';
+
 
 /** Kash's Learning Corner: tap-only games for a 3 year old. No timers, no lives, no way to lose. */
 
-type GameId = 'shapes' | 'abc' | 'memory' | 'tower' | 'size' | 'sort';
+export type SetId = 'trips' | 'pups';
+
+const SETS: Record<SetId, { title: string; icons: string; color: string; hello: string }> = {
+  trips: { title: "Kash's Field Trips", icons: '🚒 🚜 🏗️', color: 'linear-gradient(90deg, #8FB4FF, #FF9CCF)', hello: "Kash's Field Trips! Where should we go?" },
+  pups: { title: 'Puppy Pals Pretend Play', icons: '🐶 🎈 🏪', color: 'linear-gradient(90deg, #FF9CCF, #8FB4FF)', hello: 'Puppy Pals! What should we play?' },
+};
+
+const SET_GAMES: Record<SetId, { id: GameId; name: string; icon: string; color: string }[]> = {
+  trips: STOPS.map(({ id, name, icon, color }) => ({ id, name, icon, color })),
+  pups: [
+    { id: 'balloon', name: 'Balloon Bop', icon: '🎈', color: '#FF9CCF' },
+    { id: 'hide', name: 'Hide & Seek', icon: '🌳', color: '#B9F2A0' },
+    { id: 'shop', name: 'Pretend Shop', icon: '🏪', color: '#FFE58A' },
+    { id: 'dance', name: 'Freeze Dance', icon: '🎵', color: '#C9B6FF' },
+  ],
+};
+
+const setOf = (id: GameId): SetId | null => (SET_GAMES.trips.some((g) => g.id === id) ? 'trips' : SET_GAMES.pups.some((g) => g.id === id) ? 'pups' : null);
 
 const GAMES: { id: GameId; name: string; icon: string; color: string }[] = [
   { id: 'shapes', name: 'Shapes', icon: '🔺', color: '#8FB4FF' },
@@ -19,75 +40,6 @@ const GAMES: { id: GameId; name: string; icon: string; color: string }[] = [
 ];
 
 const PRAISE = ['Yay', 'Great job', 'Awesome', 'Super', 'Woohoo', 'You did it'];
-const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-
-function pick<T>(list: readonly T[]): T {
-  return list[Math.floor(Math.random() * list.length)];
-}
-function shuffle<T>(list: readonly T[]): T[] {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-/** Pick a random item that is not the previous one. */
-function fresh<T>(list: readonly T[], last?: T): T {
-  return pick(list.filter((x) => x !== last));
-}
-
-/* ---------- speech ---------- */
-
-let seq = 0;
-
-function hush() {
-  seq += 1;
-  try {
-    window.speechSynthesis?.cancel();
-  } catch {
-    /* speech unavailable */
-  }
-}
-
-function speak(text: string, delay = 0) {
-  if (!('speechSynthesis' in window)) return;
-  const mine = ++seq;
-  const go = () => {
-    if (mine !== seq || isMuted()) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-US';
-      u.rate = 0.9;
-      u.pitch = 1.15;
-      window.speechSynthesis.speak(u);
-    } catch {
-      /* speech unavailable: the pictures still show what to do */
-    }
-  };
-  if (delay > 0) window.setTimeout(go, delay);
-  else go();
-}
-
-/* ---------- shared game helpers ---------- */
-
-type Api = {
-  /** Correct answer: star, coin, cheer. */
-  win: (say?: string) => void;
-  /** Gentle miss. */
-  miss: (say?: string) => void;
-  /** 0 = easiest. Goes up after every few stars in this game. */
-  level: () => number;
-  later: (fn: () => void, ms: number) => void;
-  setPrompt: (node: ReactNode, spoken: string) => void;
-};
-
-function useShake() {
-  const [shake, setShake] = useState<{ key: string; n: number }>({ key: '', n: 0 });
-  const cls = (key: string) => (shake.key === key ? ` lc-wiggle${shake.n % 2}` : '');
-  return { cls, bump: (key: string) => setShake((s) => ({ key, n: s.n + 1 })) };
-}
 
 /* ---------- 1. Shapes ---------- */
 
@@ -432,10 +384,19 @@ function Confetti({ burst }: { burst: number }) {
   );
 }
 
-const starWins: Record<GameId, number> = { shapes: 0, abc: 0, memory: 0, tower: 0, size: 0, sort: 0 };
+const starWins: Partial<Record<GameId, number>> = {};
 
-export function LearningCorner() {
+const trip = (stop: (typeof STOPS)[number]['id']) => ({ api }: { api: Api }) => <FieldTrip stop={stop} api={api} />;
+
+const SCREENS: Record<GameId, (p: { api: Api }) => ReactNode> = {
+  shapes: Shapes, abc: Letters, memory: Memory, tower: Tower, size: BigSmall, sort: Sort,
+  fire: trip('fire'), farm: trip('farm'), construction: trip('construction'), playground: trip('playground'), grocery: trip('grocery'),
+  balloon: BalloonBop, hide: HideSeek, shop: PretendShop, dance: FreezeDance,
+};
+
+export function LearningCorner({ start }: { start?: SetId }) {
   const save = useSave();
+  const [set, setSet] = useState<SetId | null>(start ?? null);
   const [game, setGame] = useState<GameId | null>(null);
   const [prompt, setPromptState] = useState<{ node: ReactNode; spoken: string }>({ node: null, spoken: '' });
   const [burst, setBurst] = useState(0);
@@ -453,7 +414,7 @@ export function LearningCorner() {
 
   useEffect(() => {
     holdMusic(true);
-    speak("Kash's Learning Corner! Pick a game.", 300);
+    speak(start ? SETS[start].hello : "Kash's Learning Corner! Pick a game.", 300);
     return () => {
       clearTimers();
       hush();
@@ -462,7 +423,7 @@ export function LearningCorner() {
   }, [clearTimers]);
 
   const api: Api = {
-    level: () => (active.current ? Math.floor(starWins[active.current] / 3) : 0),
+    level: () => (active.current ? Math.floor((starWins[active.current] ?? 0) / 3) : 0),
     later: (fn, ms) => {
       timers.current.push(window.setTimeout(fn, ms));
     },
@@ -471,7 +432,7 @@ export function LearningCorner() {
       speak(spoken, 350);
     },
     win: (say) => {
-      if (active.current) starWins[active.current] += 1;
+      if (active.current) starWins[active.current] = (starWins[active.current] ?? 0) + 1;
       const got = addLearnStar();
       sfx.fanfare();
       setBurst((b) => b + 1);
@@ -486,6 +447,7 @@ export function LearningCorner() {
       sfx.whoosh();
       speak(say ?? 'Try again!');
     },
+    go: (id) => open(id),
   };
 
   const open = (id: GameId | null) => {
@@ -496,15 +458,25 @@ export function LearningCorner() {
     setBurst(0);
     setPromptState({ node: null, spoken: '' });
     setGame(id);
-    speak(id ? GAMES.find((g) => g.id === id)!.name : 'Pick a game!');
+    if (id) setSet(setOf(id));
+    const name = id ? [...GAMES, ...SET_GAMES.trips, ...SET_GAMES.pups].find((g) => g.id === id)!.name : null;
+    speak(name ?? (set ? SETS[set].hello : 'Pick a game!'));
   };
 
-  const Current = game && { shapes: Shapes, abc: Letters, memory: Memory, tower: Tower, size: BigSmall, sort: Sort }[game];
+  const openSet = (id: SetId | null) => {
+    unlockAudio();
+    sfx.click();
+    setSet(id);
+    speak(id ? SETS[id].hello : 'Pick a game!');
+  };
+
+  const Current = game && SCREENS[game];
+  const home = () => (game ? open(null) : set ? openSet(null) : setMode('start'));
 
   return (
     <div className="lc" data-testid="learning-corner" data-game={game ?? 'menu'}>
       <div className="lc-top">
-        <button className="lc-round" aria-label={game ? 'Back to Learning Corner' : 'Home'} data-testid="lc-home" onClick={() => (game ? open(null) : setMode('start'))}>
+        <button className="lc-round" aria-label={game || set ? 'Back' : 'Home'} data-testid="lc-home" onClick={home}>
           <IconHome size={36} />
         </button>
         <div className="lc-stars" data-testid="lc-stars" aria-label={stars + ' stars'}>⭐ {stars}</div>
@@ -521,9 +493,25 @@ export function LearningCorner() {
         <div className="lc-menu sheet">
           <div className="lc-title">
             <CssBuddy who="kash" look={save.looks.kash} />
-            <h2>Kash's Learning Corner</h2>
+            <h2>{set ? SETS[set].title : "Kash's Learning Corner"}</h2>
           </div>
+          {set ? (
+            <div className="lc-grid" data-testid={'lc-set-' + set}>
+              {SET_GAMES[set].map((g) => (
+                <button key={g.id} className="lc-door" style={{ background: g.color }} onClick={() => open(g.id)} data-testid={'lc-game-' + g.id}>
+                  <i>{g.icon}</i>
+                  <b>{g.name}</b>
+                </button>
+              ))}
+            </div>
+          ) : (
           <div className="lc-grid">
+            {(Object.keys(SETS) as SetId[]).map((id) => (
+              <button key={id} className="lc-door lc-wide" style={{ background: SETS[id].color }} onClick={() => openSet(id)} data-testid={'lc-open-' + id}>
+                <i>{SETS[id].icons}</i>
+                <b>{SETS[id].title}</b>
+              </button>
+            ))}
             {GAMES.map((g) => (
               <button key={g.id} className="lc-door" style={{ background: g.color }} onClick={() => open(g.id)} data-testid={'lc-game-' + g.id}>
                 <i>{g.icon}</i>
@@ -539,6 +527,7 @@ export function LearningCorner() {
               <b>Animals</b>
             </button>
           </div>
+          )}
           {next && <p className="lc-next">⭐ {Math.min(stars, next.stars!)} / {next.stars} → 🎁 {next.name}</p>}
         </div>
       ) : (

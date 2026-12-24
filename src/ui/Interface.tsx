@@ -131,13 +131,13 @@ export function Interface() {
       <div
         className="look-layer"
         data-testid="lookpad"
-        onPointerDown={(e) => { if (mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn') onTouchDown(e.nativeEvent); }}
+        onPointerDown={(e) => { if (mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn' && mode !== 'trips' && mode !== 'pups') onTouchDown(e.nativeEvent); }}
         onPointerMove={(e) => onTouchMove(e.nativeEvent)}
         onPointerUp={(e) => onTouchUp(e.nativeEvent)}
         onPointerCancel={(e) => onTouchUp(e.nativeEvent)}
         onContextMenu={(e) => e.preventDefault()}
       />
-      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn' && <DynamicStick />}
+      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn' && mode !== 'trips' && mode !== 'pups' && <DynamicStick />}
       <div className={`vignette ${runtime.isNight ? 'on' : ''}`} />
       <div className={`flash-ring ${runtime.flash}`} />
       <div data-testid="mode" data-mode={mode} data-overlay={overlay} className="mode-probe" />
@@ -278,7 +278,7 @@ export function Interface() {
         </div>
       )}
 
-      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn' && <TouchControls label={actionLabel(mode)} />}
+      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn' && mode !== 'trips' && mode !== 'pups' && <TouchControls label={actionLabel(mode)} />}
       {mode === 'piano' && <PianoTiles key="piano" />}
       {mode === 'defense' && <TowerDefense key="defense" />}
       {mode === 'toddler' && <ColorsAnd123 key="toddler" />}
@@ -286,6 +286,8 @@ export function Interface() {
       {mode === 'diner' && <BlockyDiner key="diner" />}
       {mode === 'build' && <BuildToSurvive key="build" />}
       {mode === 'learn' && <LearningCorner key="learn" />}
+      {mode === 'trips' && <LearningCorner key="trips" start="trips" />}
+      {mode === 'pups' && <LearningCorner key="pups" start="pups" />}
 
       {overlay === 'quick' && (
         <div className="modal-back">
@@ -297,6 +299,14 @@ export function Interface() {
             <button className="btn xl learn-btn" onClick={() => tap(() => setMode('learn'))} data-testid="quick-learn">
               <span className="toddler-btn-icons" aria-hidden="true">🧸 🔤 🔺</span>
               <span>Kash's Learning Corner</span>
+            </button>
+            <button className="btn xl learn-btn" onClick={() => tap(() => setMode('trips'))} data-testid="quick-trips">
+              <span className="toddler-btn-icons" aria-hidden="true">🚒 🚜 🏗️</span>
+              <span>Kash's Field Trips</span>
+            </button>
+            <button className="btn xl learn-btn" onClick={() => tap(() => setMode('pups'))} data-testid="quick-pups">
+              <span className="toddler-btn-icons" aria-hidden="true">🐶 🎈 🏪</span>
+              <span>Puppy Pals Pretend Play</span>
             </button>
             <div className="difficulty" data-testid="difficulty">
               <span>Difficulty</span>

@@ -35,6 +35,8 @@ export function Character({ anim }: { anim: MutableRefObject<AnimState> }) {
   const hatWizard = useRef<THREE.Group>(null);
   const hatParty = useRef<THREE.Group>(null);
   const hatKitty = useRef<THREE.Group>(null);
+  const hatFire = useRef<THREE.Group>(null);
+  const hatPup = useRef<THREE.Group>(null);
   const outfitArcade = useRef<THREE.Group>(null);
   const outfitExplorer = useRef<THREE.Group>(null);
   const outfitNinja = useRef<THREE.Group>(null);
@@ -131,6 +133,8 @@ export function Character({ anim }: { anim: MutableRefObject<AnimState> }) {
     show(hatWizard.current, look.hat === 'wizard');
     show(hatParty.current, look.hat === 'party');
     show(hatKitty.current, look.hat === 'kitty');
+    show(hatFire.current, look.hat === 'firehat');
+    show(hatPup.current, look.hat === 'pupears');
     show(outfitArcade.current, look.outfit === 'arcade');
     show(outfitExplorer.current, look.outfit === 'explorer');
     show(outfitNinja.current, look.outfit === 'ninja');
@@ -375,6 +379,31 @@ export function Character({ anim }: { anim: MutableRefObject<AnimState> }) {
           </mesh>
           <mesh position={[0, 0.78, 0]} material={gold}>
             <boxGeometry args={[0.12, 0.12, 0.12]} />
+          </mesh>
+        </group>
+        <group ref={hatFire}>
+          <mesh position={[0, 0.36, 0]}>
+            <boxGeometry args={[0.52, 0.22, 0.52]} />
+            <meshStandardMaterial color="#FF3B3B" />
+          </mesh>
+          <mesh position={[0, 0.26, 0]}>
+            <boxGeometry args={[0.7, 0.06, 0.7]} />
+            <meshStandardMaterial color="#FF3B3B" />
+          </mesh>
+          <mesh position={[0, 0.38, 0.27]}>
+            <boxGeometry args={[0.18, 0.18, 0.04]} />
+            <meshStandardMaterial color="#FFC93C" />
+          </mesh>
+        </group>
+        <group ref={hatPup}>
+          {[-0.33, 0.33].map((x) => (
+            <mesh key={x} position={[x, 0.08, 0]} rotation={[0, 0, x > 0 ? 0.18 : -0.18]}>
+              <boxGeometry args={[0.14, 0.42, 0.22]} />
+              <meshStandardMaterial color="#B9732A" />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.29, 0]} material={ink}>
+            <boxGeometry args={[0.6, 0.05, 0.1]} />
           </mesh>
         </group>
         <group ref={hatKitty}>
