@@ -10,12 +10,13 @@ import {
   type TrailId,
   DEFAULT_LOOKS,
   HAT_PRICE,
+  HATS,
   TRAIL_PRICE,
   PET_PRICE,
   sanitizeLook,
 } from './catalog';
 
-export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor' | 'piano' | 'laser' | 'color' | 'defense' | 'toddler' | 'animals' | 'diner' | 'build';
+export type Mode = 'start' | 'hub' | 'survival' | 'lava' | 'obby' | 'meteor' | 'piano' | 'laser' | 'color' | 'defense' | 'toddler' | 'animals' | 'diner' | 'build' | 'learn';
 export type Overlay = 'none' | 'quick' | 'locker' | 'results' | 'pause';
 
 export type SaveData = {
@@ -39,6 +40,7 @@ export type SaveData = {
   bestDefense: number;
   toddlerStars: number;
   animalStars: number;
+  learnStars: number;
   bestDiner: number;
   bestBuild: number;
   muted: boolean;
@@ -105,6 +107,7 @@ function freshSave(): SaveData {
     bestDefense: 0,
     toddlerStars: 0,
     animalStars: 0,
+    learnStars: 0,
     bestDiner: 0,
     bestBuild: 0,
     muted: false,
@@ -148,6 +151,7 @@ function load(): SaveData {
       bestDefense: clampNum(data.bestDefense, 0, 99999),
       toddlerStars: clampNum(data.toddlerStars, 0, 999999),
       animalStars: clampNum(data.animalStars, 0, 999999),
+      learnStars: clampNum(data.learnStars, 0, 999999),
       bestDiner: clampNum(data.bestDiner, 0, 9999),
       bestBuild: clampNum(data.bestBuild, 0, 9999),
       muted: Boolean(data.muted),
@@ -334,7 +338,8 @@ export function addCoins(n: number) {
 export function equipHat(who: Brother, id: HatId): 'equipped' | 'bought' | 'need' {
   const price = HAT_PRICE[id] ?? 0;
   const owned = price === 0 || save.hats.includes(id);
-  if (!owned && save.coins < price) return 'need';
+  // Star hats are only earned in the Learning Corner, never bought.
+  if (!owned && (HATS.some((h) => h.id === id && h.stars) || save.coins < price)) return 'need';
   save = {
     ...save,
     coins: owned ? save.coins : save.coins - price,
@@ -479,6 +484,22 @@ export function addToddlerStar() {
   persist();
   emit();
   return save.toddlerStars;
+}
+
+/** One Learning Corner star: also pays a coin, and unlocks star hats (worn by Kash right away). */
+export function addLearnStar() {
+  const learnStars = Math.min(999999, save.learnStars + 1);
+  const got = HATS.find((h) => h.stars && learnStars >= h.stars && !save.hats.includes(h.id));
+  save = {
+    ...save,
+    learnStars,
+    coins: Math.min(99999, save.coins + 1),
+    hats: got ? [...save.hats, got.id] : save.hats,
+    looks: got ? { ...save.looks, kash: { ...save.looks.kash, hat: got.id } } : save.looks,
+  };
+  persist();
+  emit();
+  return got ?? null;
 }
 
 export function commitLaser(score: number) {

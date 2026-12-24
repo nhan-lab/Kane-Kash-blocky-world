@@ -33,6 +33,8 @@ export function Character({ anim }: { anim: MutableRefObject<AnimState> }) {
   const hatDino = useRef<THREE.Group>(null);
   const hatCrown = useRef<THREE.Group>(null);
   const hatWizard = useRef<THREE.Group>(null);
+  const hatParty = useRef<THREE.Group>(null);
+  const hatKitty = useRef<THREE.Group>(null);
   const outfitArcade = useRef<THREE.Group>(null);
   const outfitExplorer = useRef<THREE.Group>(null);
   const outfitNinja = useRef<THREE.Group>(null);
@@ -127,6 +129,8 @@ export function Character({ anim }: { anim: MutableRefObject<AnimState> }) {
     show(hatDino.current, look.hat === 'dino');
     show(hatCrown.current, look.hat === 'crown');
     show(hatWizard.current, look.hat === 'wizard');
+    show(hatParty.current, look.hat === 'party');
+    show(hatKitty.current, look.hat === 'kitty');
     show(outfitArcade.current, look.outfit === 'arcade');
     show(outfitExplorer.current, look.outfit === 'explorer');
     show(outfitNinja.current, look.outfit === 'ninja');
@@ -364,6 +368,24 @@ export function Character({ anim }: { anim: MutableRefObject<AnimState> }) {
               <boxGeometry args={[0.1, 0.18, 0.1]} />
             </mesh>
           ))}
+        </group>
+        <group ref={hatParty}>
+          <mesh position={[0, 0.5, 0]} material={accent}>
+            <coneGeometry args={[0.22, 0.46, 4]} />
+          </mesh>
+          <mesh position={[0, 0.78, 0]} material={gold}>
+            <boxGeometry args={[0.12, 0.12, 0.12]} />
+          </mesh>
+        </group>
+        <group ref={hatKitty}>
+          {[-0.17, 0.17].map((x) => (
+            <mesh key={x} position={[x, 0.38, 0]} material={shirt}>
+              <coneGeometry args={[0.13, 0.24, 4]} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.27, 0]} material={ink}>
+            <boxGeometry args={[0.46, 0.05, 0.1]} />
+          </mesh>
         </group>
         <group ref={hatWizard}>
           <mesh position={[0, 0.3, 0]} material={accent}>

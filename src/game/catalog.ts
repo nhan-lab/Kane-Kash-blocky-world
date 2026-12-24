@@ -18,7 +18,7 @@ export const PAL = {
 
 export type Brother = 'kane' | 'kash';
 export type OutfitId = 'arcade' | 'explorer' | 'ninja' | 'astronaut' | 'knight' | 'hero';
-export type HatId = 'none' | 'cap' | 'headphones' | 'shades' | 'dino' | 'crown' | 'wizard';
+export type HatId = 'none' | 'cap' | 'headphones' | 'shades' | 'dino' | 'crown' | 'wizard' | 'party' | 'kitty';
 export type TrailId = 'none' | 'spark' | 'bubbles' | 'stars' | 'rainbow';
 export type PetId = 'none' | 'puppy' | 'kitty' | 'duck' | 'bunny' | 'panda' | 'fox' | 'dino' | 'dragon';
 
@@ -42,7 +42,7 @@ export const OUTFITS: { id: OutfitId; name: string }[] = [
   { id: 'hero', name: 'Super Hero' },
 ];
 
-export const HATS: { id: HatId; name: string; price: number }[] = [
+export const HATS: { id: HatId; name: string; price: number; stars?: number }[] = [
   { id: 'none', name: 'No Hat', price: 0 },
   { id: 'cap', name: 'Baseball Cap', price: 0 },
   { id: 'headphones', name: 'Headphones', price: 12 },
@@ -50,6 +50,8 @@ export const HATS: { id: HatId; name: string; price: number }[] = [
   { id: 'dino', name: 'Dino Hood', price: 36 },
   { id: 'crown', name: 'Crown', price: 60 },
   { id: 'wizard', name: 'Wizard Hat', price: 72 },
+  { id: 'party', name: 'Party Hat', price: 1, stars: 10 },
+  { id: 'kitty', name: 'Kitty Ears', price: 1, stars: 25 },
 ];
 
 export const TRAILS: { id: TrailId; name: string; price: number }[] = [

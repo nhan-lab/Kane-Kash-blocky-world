@@ -24,6 +24,7 @@ import { ColorsAnd123 } from './ColorsAnd123';
 import { AnimalsGame } from './AnimalsGame';
 import { BlockyDiner } from './BlockyDiner';
 import { BuildToSurvive } from './BuildToSurvive';
+import { LearningCorner } from './LearningCorner';
 import {
   equipHat,
   equipTrail,
@@ -130,13 +131,13 @@ export function Interface() {
       <div
         className="look-layer"
         data-testid="lookpad"
-        onPointerDown={(e) => { if (mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build') onTouchDown(e.nativeEvent); }}
+        onPointerDown={(e) => { if (mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn') onTouchDown(e.nativeEvent); }}
         onPointerMove={(e) => onTouchMove(e.nativeEvent)}
         onPointerUp={(e) => onTouchUp(e.nativeEvent)}
         onPointerCancel={(e) => onTouchUp(e.nativeEvent)}
         onContextMenu={(e) => e.preventDefault()}
       />
-      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && <DynamicStick />}
+      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn' && <DynamicStick />}
       <div className={`vignette ${runtime.isNight ? 'on' : ''}`} />
       <div className={`flash-ring ${runtime.flash}`} />
       <div data-testid="mode" data-mode={mode} data-overlay={overlay} className="mode-probe" />
@@ -157,6 +158,10 @@ export function Interface() {
                 <span>Animals!</span>
               </button>
             </div>
+            <button className="btn xl learn-btn" onClick={() => tap(() => setMode('learn'))} data-testid="play-learn">
+              <span className="toddler-btn-icons" aria-hidden="true">🧸 🔤 🔺</span>
+              <span>Kash's Learning Corner</span>
+            </button>
             <div className="bro-pick">
               <button className={save.active === 'kane' ? 'pick on' : 'pick'} onClick={() => tap(() => setActive('kane'))} data-testid="pick-kane">
                 <CssBuddy who="kane" look={save.looks.kane} />
@@ -203,6 +208,7 @@ export function Interface() {
               <span>🐾 Animals: {save.animalStars}</span>
               <span>🍔 Diner Day {save.bestDiner}</span>
               <span>🔨 Build W{save.bestBuild}</span>
+              <span>🧸 Learn: {save.learnStars}</span>
             </div>
             <p className="hint-keys">Left thumb move · Right side look · WASD + drag camera · Space jump · E bonk</p>
           </section>
@@ -272,13 +278,14 @@ export function Interface() {
         </div>
       )}
 
-      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && <TouchControls label={actionLabel(mode)} />}
+      {mode !== 'start' && mode !== 'piano' && mode !== 'defense' && mode !== 'toddler' && mode !== 'animals' && mode !== 'diner' && mode !== 'build' && mode !== 'learn' && <TouchControls label={actionLabel(mode)} />}
       {mode === 'piano' && <PianoTiles key="piano" />}
       {mode === 'defense' && <TowerDefense key="defense" />}
       {mode === 'toddler' && <ColorsAnd123 key="toddler" />}
       {mode === 'animals' && <AnimalsGame key="animals" />}
       {mode === 'diner' && <BlockyDiner key="diner" />}
       {mode === 'build' && <BuildToSurvive key="build" />}
+      {mode === 'learn' && <LearningCorner key="learn" />}
 
       {overlay === 'quick' && (
         <div className="modal-back">
@@ -287,6 +294,10 @@ export function Interface() {
               <h2>Games</h2>
               <button className="icon-btn" onClick={() => tap(() => setOverlay('none'))} aria-label="Close">✕</button>
             </header>
+            <button className="btn xl learn-btn" onClick={() => tap(() => setMode('learn'))} data-testid="quick-learn">
+              <span className="toddler-btn-icons" aria-hidden="true">🧸 🔤 🔺</span>
+              <span>Kash's Learning Corner</span>
+            </button>
             <div className="difficulty" data-testid="difficulty">
               <span>Difficulty</span>
               <div className="diff-row">
@@ -437,8 +448,8 @@ function Locker() {
     const result = equipHat(who, id);
     if (result === 'need') {
       sfx.nope();
-      const price = HATS.find((h) => h.id === id)?.price ?? 0;
-      pushToast(`Need ${price} coins`);
+      const hat = HATS.find((h) => h.id === id);
+      pushToast(hat?.stars ? `Get ${hat.stars} stars in the Learning Corner` : `Need ${hat?.price ?? 0} coins`);
     } else if (result === 'bought') {
       sfx.fanfare();
       pushToast('New hat!');
@@ -519,7 +530,7 @@ function Locker() {
             return (
               <button key={h.id} className={look.hat === h.id ? 'choice on' : 'choice'} onClick={() => buyHat(h.id)}>
                 {h.name}
-                <small>{h.price === 0 ? 'Free' : owned ? 'Yours' : `${h.price} coins`}</small>
+                <small>{h.price === 0 ? 'Free' : owned ? 'Yours' : h.stars ? `⭐ ${h.stars} learning stars` : `${h.price} coins`}</small>
               </button>
             );
           })}
